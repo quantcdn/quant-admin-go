@@ -10,7 +10,7 @@ info:
     - **KV per project.** Some KV operations also have a limit per project, shared by every token: kv-admin 10 requests per minute (index create, delete and resume; upgrade; export create and resume; ledger declare, raise and drop), kv-erase 30 (ledger subject preview and shred), kv-verify 6 (ledger verify).
     - **Responses.** Over a limit the answer is 429 with a Retry-After header (seconds). KV routes answer the V2KvError body with code RATE_LIMITED and retryable true; other routes answer {"message": "Too Many Attempts."}. Rate-limited routes send RateLimit-Limit, RateLimit-Remaining and RateLimit-Reset (IETF draft; Reset is seconds until the window resets) and X-RateLimit-Limit and X-RateLimit-Remaining on the responses of requests that reach a limiter, and X-RateLimit-Reset (Unix time) on a 429. A request refused before a limiter runs (for example a 401, 403 or 404 from an earlier check) can come back without these headers. When two limits apply, the headers describe the one with fewer requests left. Wait Retry-After seconds, then send the request again.
   title: QuantCDN API
-  version: 4.38.0
+  version: 4.39.0
 servers:
 - description: QuantCDN Public Cloud
   url: https://dashboard.quantcdn.io
@@ -2929,6 +2929,10 @@ paths:
       tags:
       - Headers
     post:
+      description: "Replaces the custom headers of the project. On a project that\
+        \ Security > CSP manages, the CSP header names in the request are ignored\
+        \ and their stored values stay; the response header X-Quant-Warning then names\
+        \ them. The status is still 200."
       operationId: Headers_create
       parameters:
       - description: Organization identifier
@@ -2961,7 +2965,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/V2CustomHeader'
-          description: The request has succeeded.
+          description: "The request has succeeded. The body is the stored header map.\
+            \ When Security > CSP manages the project, the CSP header names of the\
+            \ request (Content-Security-Policy, Content-Security-Policy-Report-Only,\
+            \ Reporting-Endpoints) are not changed, and the response header X-Quant-Warning\
+            \ names them."
         "400":
           content:
             application/json:
@@ -27330,7 +27338,11 @@ components:
           maxItems: 100
           type: array
         idleTimeoutMinutes:
-          default: 15
+          default: 5
+          description: "A VM stops when the pool has not needed it (on that architecture)\
+            \ for this many minutes, also while other VMs of the pool run jobs. A\
+            \ stopped VM starts again from the warm pool in about 20 s. The default\
+            \ was 15 before 2026-11-30; pools keep the value they have."
           maximum: 120
           minimum: 5
           type: integer
@@ -38416,6 +38428,12 @@ components:
         robot_challenge_type: invisible
         robot_challenge_verification_ttl: 10800
         robot_challenge_challenge_ttl: 30
+        robot_challenge_verified_bots:
+          preview: allow
+          search: allow
+          other: allow
+          monitor: allow
+          ai_search: allow
       properties:
         robot_challenge_type:
           description: Challenge type (invisible or checkbox)
@@ -38431,6 +38449,8 @@ components:
           description: Challenge TTL in seconds
           example: 30
           type: integer
+        robot_challenge_verified_bots:
+          $ref: '#/components/schemas/V2RuleBotChallengeAction_robot_challenge_verified_bots'
       required:
       - robot_challenge_type
       type: object
@@ -38467,6 +38487,12 @@ components:
           robot_challenge_type: invisible
           robot_challenge_verification_ttl: 10800
           robot_challenge_challenge_ttl: 30
+          robot_challenge_verified_bots:
+            preview: allow
+            search: allow
+            other: allow
+            monitor: allow
+            ai_search: allow
         traffic_source_is_not:
         - crawler
         ua_is:
@@ -38557,6 +38583,8 @@ components:
             description: Challenge TTL in seconds
             example: 30
             type: integer
+          robot_challenge_verified_bots:
+            $ref: '#/components/schemas/V2RuleBotChallengeAction_robot_challenge_verified_bots'
         required:
         - robot_challenge_type
         type: object
@@ -38596,6 +38624,12 @@ components:
         - US
         - CA
         - GB
+        robot_challenge_verified_bots:
+          preview: allow
+          search: allow
+          other: allow
+          monitor: allow
+          ai_search: allow
         traffic_source: traffic_source_is
         url:
         - /old-path/*
@@ -40881,6 +40915,16 @@ components:
             type: integer
           nullable: true
           type: array
+        applications:
+          description: Quant Cloud application names to restrict this token to. The
+            token can then reach only these applications and their environments. Each
+            application must exist in the organization.
+          example:
+          - my-app
+          items:
+            type: string
+          nullable: true
+          type: array
         expires_in:
           description: Token expiration period
           enum:
@@ -40909,6 +40953,9 @@ components:
         - scopes
         preset: preset
         token: token
+        applications:
+        - applications
+        - applications
       properties:
         token:
           description: The plain text token (shown once)
@@ -40926,6 +40973,11 @@ components:
         projects:
           items:
             type: integer
+          nullable: true
+          type: array
+        applications:
+          items:
+            type: string
           nullable: true
           type: array
         preset:
@@ -48668,12 +48720,15 @@ components:
           description: "pool_error: runner VMs failed to start, VMs reported themselves\
             \ unhealthy, or a job never reached this pool's runners (detail says which).\
             \ labels_unfit: a job asked for labels or an architecture this pool's\
-            \ runners do not have, so the pool did not take it."
+            \ runners do not have, so the pool did not take it. vm_hours_included:\
+            \ the pool used 80% (then 100%) of its included VM-hours this month; jobs\
+            \ keep running and VM-hours over the allowance are billed."
           enum:
           - queue_wait
           - at_capacity
           - pool_error
           - labels_unfit
+          - vm_hours_included
           type: string
         since:
           type: string
@@ -49778,6 +49833,64 @@ components:
           description: Container port
           example: 80
           type: integer
+      type: object
+    V2RuleBotChallengeAction_robot_challenge_verified_bots:
+      description: "What a verified bot of each category gets on this rule: allow\
+        \ (skip the challenge), challenge (as any visitor) or block (403). An omitted\
+        \ category is allow. On PATCH, only the supplied categories change. Applies\
+        \ only to bots Quant verifies; AI training crawlers are never verified and\
+        \ are always challenged."
+      example:
+        preview: allow
+        search: allow
+        other: allow
+        monitor: allow
+        ai_search: allow
+      properties:
+        search:
+          default: allow
+          description: "Search crawlers: Googlebot, Bingbot, Applebot, DuckDuckBot,\
+            \ Yandex, Baidu"
+          enum:
+          - allow
+          - challenge
+          - block
+          type: string
+        ai_search:
+          default: allow
+          description: "AI search and user fetchers: OAI-SearchBot, ChatGPT-User,\
+            \ PerplexityBot, Meta-ExternalFetcher"
+          enum:
+          - allow
+          - challenge
+          - block
+          type: string
+        preview:
+          default: allow
+          description: "Link previews: Facebook, WhatsApp, LinkedIn, X, Telegram,\
+            \ BingPreview"
+          enum:
+          - allow
+          - challenge
+          - block
+          type: string
+        monitor:
+          default: allow
+          description: "Uptime monitors: UptimeRobot, Pingdom"
+          enum:
+          - allow
+          - challenge
+          - block
+          type: string
+        other:
+          default: allow
+          description: "Other verified bots: AdsBot-Google, Mediapartners-Google,\
+            \ GoogleOther, adidxbot"
+          enum:
+          - allow
+          - challenge
+          - block
+          type: string
       type: object
     V2RuleSchedule_weekly_inner:
       example:

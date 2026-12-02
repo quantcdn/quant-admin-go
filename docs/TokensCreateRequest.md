@@ -8,6 +8,7 @@ Name | Type | Description | Notes
 **Preset** | Pointer to **NullableString** | Preset scope bundle | [optional] 
 **Scopes** | Pointer to **[]string** | Individual scopes (mutually exclusive with preset) | [optional] 
 **Projects** | Pointer to **[]int32** | Project IDs to restrict this token to | [optional] 
+**Applications** | Pointer to **[]string** | Quant Cloud application names to restrict this token to. The token can then reach only these applications and their environments. Each application must exist in the organization. | [optional] 
 **ExpiresIn** | Pointer to **NullableString** | Token expiration period | [optional] 
 
 ## Methods
@@ -154,6 +155,41 @@ HasProjects returns a boolean if a field has been set.
 `func (o *TokensCreateRequest) UnsetProjects()`
 
 UnsetProjects ensures that no value is present for Projects, not even an explicit nil
+### GetApplications
+
+`func (o *TokensCreateRequest) GetApplications() []string`
+
+GetApplications returns the Applications field if non-nil, zero value otherwise.
+
+### GetApplicationsOk
+
+`func (o *TokensCreateRequest) GetApplicationsOk() (*[]string, bool)`
+
+GetApplicationsOk returns a tuple with the Applications field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetApplications
+
+`func (o *TokensCreateRequest) SetApplications(v []string)`
+
+SetApplications sets Applications field to given value.
+
+### HasApplications
+
+`func (o *TokensCreateRequest) HasApplications() bool`
+
+HasApplications returns a boolean if a field has been set.
+
+### SetApplicationsNil
+
+`func (o *TokensCreateRequest) SetApplicationsNil(b bool)`
+
+ SetApplicationsNil sets the value for Applications to be an explicit nil
+
+### UnsetApplications
+`func (o *TokensCreateRequest) UnsetApplications()`
+
+UnsetApplications ensures that no value is present for Applications, not even an explicit nil
 ### GetExpiresIn
 
 `func (o *TokensCreateRequest) GetExpiresIn() string`
