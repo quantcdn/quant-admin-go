@@ -1,4 +1,4 @@
 package quantadmingo
 
 // Version of the SDK
-const Version = "4.38.0"
+const Version = "4.39.0"

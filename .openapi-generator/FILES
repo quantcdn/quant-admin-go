@@ -666,6 +666,7 @@ docs/V2RuleAuthFunctionRequest.md
 docs/V2RuleAuthRequest.md
 docs/V2RuleBotChallenge.md
 docs/V2RuleBotChallengeAction.md
+docs/V2RuleBotChallengeActionRobotChallengeVerifiedBots.md
 docs/V2RuleBotChallengeRequest.md
 docs/V2RuleContentFilter.md
 docs/V2RuleContentFilterAction.md
@@ -1286,6 +1287,7 @@ model_v2_rule_auth_function_request.go
 model_v2_rule_auth_request.go
 model_v2_rule_bot_challenge.go
 model_v2_rule_bot_challenge_action.go
+model_v2_rule_bot_challenge_action_robot_challenge_verified_bots.go
 model_v2_rule_bot_challenge_request.go
 model_v2_rule_content_filter.go
 model_v2_rule_content_filter_action.go

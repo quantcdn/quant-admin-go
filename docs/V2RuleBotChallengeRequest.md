@@ -33,6 +33,7 @@ Name | Type | Description | Notes
 **RobotChallengeType** | **string** | Challenge type (invisible or checkbox) | 
 **RobotChallengeVerificationTtl** | Pointer to **int32** | Verification TTL in seconds | [optional] [default to 10800]
 **RobotChallengeChallengeTtl** | Pointer to **int32** | Challenge TTL in seconds | [optional] [default to 30]
+**RobotChallengeVerifiedBots** | Pointer to [**V2RuleBotChallengeActionRobotChallengeVerifiedBots**](V2RuleBotChallengeActionRobotChallengeVerifiedBots.md) |  | [optional] 
 
 ## Methods
 
@@ -762,6 +763,31 @@ SetRobotChallengeChallengeTtl sets RobotChallengeChallengeTtl field to given val
 `func (o *V2RuleBotChallengeRequest) HasRobotChallengeChallengeTtl() bool`
 
 HasRobotChallengeChallengeTtl returns a boolean if a field has been set.
+
+### GetRobotChallengeVerifiedBots
+
+`func (o *V2RuleBotChallengeRequest) GetRobotChallengeVerifiedBots() V2RuleBotChallengeActionRobotChallengeVerifiedBots`
+
+GetRobotChallengeVerifiedBots returns the RobotChallengeVerifiedBots field if non-nil, zero value otherwise.
+
+### GetRobotChallengeVerifiedBotsOk
+
+`func (o *V2RuleBotChallengeRequest) GetRobotChallengeVerifiedBotsOk() (*V2RuleBotChallengeActionRobotChallengeVerifiedBots, bool)`
+
+GetRobotChallengeVerifiedBotsOk returns a tuple with the RobotChallengeVerifiedBots field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetRobotChallengeVerifiedBots
+
+`func (o *V2RuleBotChallengeRequest) SetRobotChallengeVerifiedBots(v V2RuleBotChallengeActionRobotChallengeVerifiedBots)`
+
+SetRobotChallengeVerifiedBots sets RobotChallengeVerifiedBots field to given value.
+
+### HasRobotChallengeVerifiedBots
+
+`func (o *V2RuleBotChallengeRequest) HasRobotChallengeVerifiedBots() bool`
+
+HasRobotChallengeVerifiedBots returns a boolean if a field has been set.
 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)

@@ -9,6 +9,7 @@ Name | Type | Description | Notes
 **Name** | Pointer to **string** |  | [optional] 
 **Scopes** | Pointer to **[]string** |  | [optional] 
 **Projects** | Pointer to **[]int32** |  | [optional] 
+**Applications** | Pointer to **[]string** |  | [optional] 
 **Preset** | Pointer to **NullableString** |  | [optional] 
 **ExpiresAt** | Pointer to **NullableTime** |  | [optional] 
 **ExpiryLimitedByParent** | Pointer to **bool** | True when expires_at was cut to the expiry of the token that made this request. A token cannot create a token that expires after it. | [optional] 
@@ -178,6 +179,41 @@ HasProjects returns a boolean if a field has been set.
 `func (o *TokensCreate201Response) UnsetProjects()`
 
 UnsetProjects ensures that no value is present for Projects, not even an explicit nil
+### GetApplications
+
+`func (o *TokensCreate201Response) GetApplications() []string`
+
+GetApplications returns the Applications field if non-nil, zero value otherwise.
+
+### GetApplicationsOk
+
+`func (o *TokensCreate201Response) GetApplicationsOk() (*[]string, bool)`
+
+GetApplicationsOk returns a tuple with the Applications field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetApplications
+
+`func (o *TokensCreate201Response) SetApplications(v []string)`
+
+SetApplications sets Applications field to given value.
+
+### HasApplications
+
+`func (o *TokensCreate201Response) HasApplications() bool`
+
+HasApplications returns a boolean if a field has been set.
+
+### SetApplicationsNil
+
+`func (o *TokensCreate201Response) SetApplicationsNil(b bool)`
+
+ SetApplicationsNil sets the value for Applications to be an explicit nil
+
+### UnsetApplications
+`func (o *TokensCreate201Response) UnsetApplications()`
+
+UnsetApplications ensures that no value is present for Applications, not even an explicit nil
 ### GetPreset
 
 `func (o *TokensCreate201Response) GetPreset() string`
