@@ -108,9 +108,10 @@ docs/Application.md
 docs/ApplicationCache.md
 docs/ApplicationDatabase.md
 docs/ApplicationDatabaseAPI.md
-docs/ApplicationDatabaseEnvironmentCredentialsSecretsInner.md
 docs/ApplicationDatabaseError.md
-docs/ApplicationDatabasePendingModifications.md
+docs/ApplicationDatabaseInstance.md
+docs/ApplicationDatabaseInstanceEnvironmentCredentialsSecretsInner.md
+docs/ApplicationDatabaseInstancePendingModifications.md
 docs/ApplicationDatabases.md
 docs/ApplicationDeploymentInformationInner.md
 docs/ApplicationFilesystem.md
@@ -209,6 +210,8 @@ docs/CreateCustomTool201Response.md
 docs/CreateCustomToolRequest.md
 docs/CreateEnvironment403Response.md
 docs/CreateEnvironmentRequest.md
+docs/CreateEnvironmentRequestDatabase.md
+docs/CreateEnvironmentRequestDatabaseCopyFrom.md
 docs/CreateEnvironmentRequestEnvironmentInner.md
 docs/CreateFilterPolicyRequest.md
 docs/CreateFilterPolicyRequestRulesInner.md
@@ -769,9 +772,10 @@ model_alert_channel_summary.go
 model_application.go
 model_application_cache.go
 model_application_database.go
-model_application_database_environment_credentials_secrets_inner.go
 model_application_database_error.go
-model_application_database_pending_modifications.go
+model_application_database_instance.go
+model_application_database_instance_environment_credentials_secrets_inner.go
+model_application_database_instance_pending_modifications.go
 model_application_databases.go
 model_application_deployment_information_inner.go
 model_application_filesystem.go
@@ -861,6 +865,8 @@ model_create_custom_tool_201_response.go
 model_create_custom_tool_request.go
 model_create_environment_403_response.go
 model_create_environment_request.go
+model_create_environment_request_database.go
+model_create_environment_request_database_copy_from.go
 model_create_environment_request_environment_inner.go
 model_create_filter_policy_request.go
 model_create_filter_policy_request_rules_inner.go

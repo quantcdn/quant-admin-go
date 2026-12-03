@@ -93,7 +93,7 @@ Name | Type | Description  | Notes
 
 ## GetApplicationDatabase
 
-> ApplicationDatabase GetApplicationDatabase(ctx, organisation, application, instanceId).Execute()
+> ApplicationDatabaseInstance GetApplicationDatabase(ctx, organisation, application, instanceId).Execute()
 
 Get one database of an application
 
@@ -123,7 +123,7 @@ func main() {
 		fmt.Fprintf(os.Stderr, "Error when calling `ApplicationDatabaseAPI.GetApplicationDatabase``: %v\n", err)
 		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
 	}
-	// response from `GetApplicationDatabase`: ApplicationDatabase
+	// response from `GetApplicationDatabase`: ApplicationDatabaseInstance
 	fmt.Fprintf(os.Stdout, "Response from `ApplicationDatabaseAPI.GetApplicationDatabase`: %v\n", resp)
 }
 ```
@@ -151,7 +151,7 @@ Name | Type | Description  | Notes
 
 ### Return type
 
-[**ApplicationDatabase**](ApplicationDatabase.md)
+[**ApplicationDatabaseInstance**](ApplicationDatabaseInstance.md)
 
 ### Authorization
 

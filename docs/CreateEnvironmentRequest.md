@@ -15,6 +15,7 @@ Name | Type | Description | Notes
 **SpotConfiguration** | Pointer to [**SpotConfiguration**](SpotConfiguration.md) |  | [optional] 
 **Environment** | Pointer to [**[]CreateEnvironmentRequestEnvironmentInner**](CreateEnvironmentRequestEnvironmentInner.md) | Environment variables to inject | [optional] 
 **MergeEnvironment** | Pointer to **bool** | Whether to merge environment variables with cloned ones (true) or replace them (false). Default: false | [optional] 
+**Database** | Pointer to [**NullableCreateEnvironmentRequestDatabase**](CreateEnvironmentRequestDatabase.md) |  | [optional] 
 
 ## Methods
 
@@ -325,6 +326,41 @@ SetMergeEnvironment sets MergeEnvironment field to given value.
 
 HasMergeEnvironment returns a boolean if a field has been set.
 
+### GetDatabase
+
+`func (o *CreateEnvironmentRequest) GetDatabase() CreateEnvironmentRequestDatabase`
+
+GetDatabase returns the Database field if non-nil, zero value otherwise.
+
+### GetDatabaseOk
+
+`func (o *CreateEnvironmentRequest) GetDatabaseOk() (*CreateEnvironmentRequestDatabase, bool)`
+
+GetDatabaseOk returns a tuple with the Database field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetDatabase
+
+`func (o *CreateEnvironmentRequest) SetDatabase(v CreateEnvironmentRequestDatabase)`
+
+SetDatabase sets Database field to given value.
+
+### HasDatabase
+
+`func (o *CreateEnvironmentRequest) HasDatabase() bool`
+
+HasDatabase returns a boolean if a field has been set.
+
+### SetDatabaseNil
+
+`func (o *CreateEnvironmentRequest) SetDatabaseNil(b bool)`
+
+ SetDatabaseNil sets the value for Database to be an explicit nil
+
+### UnsetDatabase
+`func (o *CreateEnvironmentRequest) UnsetDatabase()`
+
+UnsetDatabase ensures that no value is present for Database, not even an explicit nil
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

@@ -6,9 +6,9 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **OrgName** | Pointer to **string** |  | [optional] 
 **AppName** | Pointer to **string** |  | [optional] 
-**Active** | Pointer to [**NullableApplicationDatabase**](ApplicationDatabase.md) |  | [optional] 
-**Next** | Pointer to [**NullableApplicationDatabase**](ApplicationDatabase.md) |  | [optional] 
-**Previous** | Pointer to [**NullableApplicationDatabase**](ApplicationDatabase.md) |  | [optional] 
+**Active** | Pointer to [**NullableApplicationDatabaseInstance**](ApplicationDatabaseInstance.md) |  | [optional] 
+**Next** | Pointer to [**NullableApplicationDatabaseInstance**](ApplicationDatabaseInstance.md) |  | [optional] 
+**Previous** | Pointer to [**NullableApplicationDatabaseInstance**](ApplicationDatabaseInstance.md) |  | [optional] 
 
 ## Methods
 
@@ -81,20 +81,20 @@ HasAppName returns a boolean if a field has been set.
 
 ### GetActive
 
-`func (o *ApplicationDatabases) GetActive() ApplicationDatabase`
+`func (o *ApplicationDatabases) GetActive() ApplicationDatabaseInstance`
 
 GetActive returns the Active field if non-nil, zero value otherwise.
 
 ### GetActiveOk
 
-`func (o *ApplicationDatabases) GetActiveOk() (*ApplicationDatabase, bool)`
+`func (o *ApplicationDatabases) GetActiveOk() (*ApplicationDatabaseInstance, bool)`
 
 GetActiveOk returns a tuple with the Active field if it's non-nil, zero value otherwise
 and a boolean to check if the value has been set.
 
 ### SetActive
 
-`func (o *ApplicationDatabases) SetActive(v ApplicationDatabase)`
+`func (o *ApplicationDatabases) SetActive(v ApplicationDatabaseInstance)`
 
 SetActive sets Active field to given value.
 
@@ -116,20 +116,20 @@ HasActive returns a boolean if a field has been set.
 UnsetActive ensures that no value is present for Active, not even an explicit nil
 ### GetNext
 
-`func (o *ApplicationDatabases) GetNext() ApplicationDatabase`
+`func (o *ApplicationDatabases) GetNext() ApplicationDatabaseInstance`
 
 GetNext returns the Next field if non-nil, zero value otherwise.
 
 ### GetNextOk
 
-`func (o *ApplicationDatabases) GetNextOk() (*ApplicationDatabase, bool)`
+`func (o *ApplicationDatabases) GetNextOk() (*ApplicationDatabaseInstance, bool)`
 
 GetNextOk returns a tuple with the Next field if it's non-nil, zero value otherwise
 and a boolean to check if the value has been set.
 
 ### SetNext
 
-`func (o *ApplicationDatabases) SetNext(v ApplicationDatabase)`
+`func (o *ApplicationDatabases) SetNext(v ApplicationDatabaseInstance)`
 
 SetNext sets Next field to given value.
 
@@ -151,20 +151,20 @@ HasNext returns a boolean if a field has been set.
 UnsetNext ensures that no value is present for Next, not even an explicit nil
 ### GetPrevious
 
-`func (o *ApplicationDatabases) GetPrevious() ApplicationDatabase`
+`func (o *ApplicationDatabases) GetPrevious() ApplicationDatabaseInstance`
 
 GetPrevious returns the Previous field if non-nil, zero value otherwise.
 
 ### GetPreviousOk
 
-`func (o *ApplicationDatabases) GetPreviousOk() (*ApplicationDatabase, bool)`
+`func (o *ApplicationDatabases) GetPreviousOk() (*ApplicationDatabaseInstance, bool)`
 
 GetPreviousOk returns a tuple with the Previous field if it's non-nil, zero value otherwise
 and a boolean to check if the value has been set.
 
 ### SetPrevious
 
-`func (o *ApplicationDatabases) SetPrevious(v ApplicationDatabase)`
+`func (o *ApplicationDatabases) SetPrevious(v ApplicationDatabaseInstance)`
 
 SetPrevious sets Previous field to given value.
 
