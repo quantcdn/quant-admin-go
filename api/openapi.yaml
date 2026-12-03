@@ -10,7 +10,7 @@ info:
     - **KV per project.** Some KV operations also have a limit per project, shared by every token: kv-admin 10 requests per minute (index create, delete and resume; upgrade; export create and resume; ledger declare, raise and drop), kv-erase 30 (ledger subject preview and shred), kv-verify 6 (ledger verify).
     - **Responses.** Over a limit the answer is 429 with a Retry-After header (seconds). KV routes answer the V2KvError body with code RATE_LIMITED and retryable true; other routes answer {"message": "Too Many Attempts."}. Rate-limited routes send RateLimit-Limit, RateLimit-Remaining and RateLimit-Reset (IETF draft; Reset is seconds until the window resets) and X-RateLimit-Limit and X-RateLimit-Remaining on the responses of requests that reach a limiter, and X-RateLimit-Reset (Unix time) on a 429. A request refused before a limiter runs (for example a 401, 403 or 404 from an earlier check) can come back without these headers. When two limits apply, the headers describe the one with fewer requests left. Wait Retry-After seconds, then send the request again.
   title: QuantCDN API
-  version: 4.39.0
+  version: 4.40.0
 servers:
 - description: QuantCDN Public Cloud
   url: https://dashboard.quantcdn.io
@@ -112,6 +112,8 @@ tags:
   name: AI Usage
 - description: AI Tool Approval
   name: AI Tool Approval
+- description: Application Database
+  name: Application Database
 - description: CI Values
   name: CI Values
 - description: Restore Management
@@ -22733,6 +22735,398 @@ paths:
       summary: Get container registry login credentials
       tags:
       - Applications
+  /api/v3/organizations/{organisation}/applications/{application}/database:
+    get:
+      description: "The active database, the one being added next to it (next) and\
+        \ the one the last promote replaced (previous). Each is null when there is\
+        \ none. No credential value is returned. The application must exist (404 otherwise)."
+      operationId: getApplicationDatabases
+      parameters:
+      - description: The organisation ID
+        explode: false
+        in: path
+        name: organisation
+        required: true
+        schema:
+          type: string
+        style: simple
+      - description: The application ID
+        explode: false
+        in: path
+        name: application
+        required: true
+        schema:
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationDatabases'
+          description: The databases
+        "404":
+          description: The application was not found
+      summary: Get the databases of an application
+      tags:
+      - Application Database
+    post:
+      description: "Provisions a second database next to the one the application has\
+        \ and sets up every environment on it. Nothing the running environments use\
+        \ changes: DB_NEXT_HOST, DB_NEXT_PORT, DB_NEXT_DATABASE and DB_NEXT_ENGINE\
+        \ are added, and the existing DB_USERNAME and DB_PASSWORD are valid on both.\
+        \ It answers 202 at once; poll the status URL until status is ready or failed.\
+        \ The new database has its own user and password per environment: the application\
+        \ connects to the old one with DB_* and to the new one with DB_NEXT_* (DB_NEXT_USERNAME\
+        \ and DB_NEXT_PASSWORD are secret references). Take a backup before promoting.\
+        \ Repeating the request after the worker has finished resumes it, or adds\
+        \ an environment created since. Only one database operation runs per application\
+        \ at a time: a second provision, promote or delete answers 409 while one holds\
+        \ the lock, including a repeat of the same provision while its worker is still\
+        \ running. Needs the write_applications permission and the cloud:write scope."
+      operationId: provisionApplicationDatabase
+      parameters:
+      - description: The organisation ID
+        explode: false
+        in: path
+        name: organisation
+        required: true
+        schema:
+          type: string
+        style: simple
+      - description: The application ID
+        explode: false
+        in: path
+        name: application
+        required: true
+        schema:
+          type: string
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProvisionApplicationDatabaseRequest'
+        required: true
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProvisionApplicationDatabaseAccepted'
+          description: "Provisioning started, resumed, or already in progress"
+        "404":
+          description: The application was not found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationDatabaseError'
+          description: "Another database operation holds the application's lock (operation\
+            \ says which; for a provision in flight the body has instanceId and statusUrl),\
+            \ a different database is already pending, a previous database is still\
+            \ kept, or the identifier is taken. Nothing was changed"
+        "422":
+          description: The body is invalid
+      summary: Add a database to an application
+      tags:
+      - Application Database
+  /api/v3/organizations/{organisation}/applications/{application}/database/{instanceId}:
+    delete:
+      description: "Deletes the pending or previous database. No final snapshot is\
+        \ taken and its automated backups are deleted with it, so the body must set\
+        \ acknowledgeDataloss to true (422 otherwise, nothing is deleted). Take a\
+        \ backup before promoting: a retired database is not reachable through the\
+        \ backups API after the promote. The active database cannot be deleted (409),\
+        \ nor can one while another database operation (including its own provision)\
+        \ holds the application's lock. Needs the delete_applications permission and\
+        \ the cloud:delete scope."
+      operationId: deleteApplicationDatabase
+      parameters:
+      - description: The organisation ID
+        explode: false
+        in: path
+        name: organisation
+        required: true
+        schema:
+          type: string
+        style: simple
+      - description: The application ID
+        explode: false
+        in: path
+        name: application
+        required: true
+        schema:
+          type: string
+        style: simple
+      - description: The database instance identifier
+        explode: false
+        in: path
+        name: instanceId
+        required: true
+        schema:
+          pattern: "^[a-z][a-z0-9-]{0,62}$"
+          type: string
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/deleteApplicationDatabase_request'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteApplicationDatabaseResponse'
+          description: "Deletion started, or the instance was already gone"
+        "422":
+          description: acknowledgeDataloss is missing or not true
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationDatabaseError'
+          description: The platform refused the body
+        "404":
+          description: The application or the database was not found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationDatabaseError'
+          description: "The database is the active one, another database operation\
+            \ holds the lock (including its own provision), it belongs to another\
+            \ stack, or an environment still needs it (environments lists them: a\
+            \ pending database's DB_NEXT_* could not yet be withdrawn, or a running\
+            \ revision still uses a previous database). Repeat the request once they\
+            \ are redeployed"
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationDatabaseError'
+          description: The instance is being deleted but clean-up failed part-way.
+            Repeat the request.
+        "502":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationDatabaseError'
+          description: The platform could not complete the request
+      summary: Delete a database of an application
+      tags:
+      - Application Database
+    get:
+      description: "Poll this for a database being added: status is provisioning,\
+        \ ready or failed."
+      operationId: getApplicationDatabase
+      parameters:
+      - description: The organisation ID
+        explode: false
+        in: path
+        name: organisation
+        required: true
+        schema:
+          type: string
+        style: simple
+      - description: The application ID
+        explode: false
+        in: path
+        name: application
+        required: true
+        schema:
+          type: string
+        style: simple
+      - description: "The database instance identifier, as returned by the list"
+        explode: false
+        in: path
+        name: instanceId
+        required: true
+        schema:
+          pattern: "^[a-z][a-z0-9-]{0,62}$"
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationDatabase'
+          description: The database
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationDatabaseError'
+          description: The application or the database was not found
+      summary: Get one database of an application
+      tags:
+      - Application Database
+    patch:
+      description: "Changes the instance class, the storage or Multi-AZ of the active,\
+        \ pending (once ready) or previous database. Only fields that differ change;\
+        \ the class and Multi-AZ compare with the value the instance will have (live,\
+        \ or pending for the maintenance window), so the live value withdraws a pending\
+        \ change. A class change restarts the instance (a few minutes without the\
+        \ database, about a minute of failover with Multi-AZ). Storage only grows,\
+        \ by at least 10 %, and can change again only after 6 hours; to make a database\
+        \ smaller, provision a smaller one and promote it. applyImmediately false\
+        \ leaves the change for the maintenance window. RDS applies every pending\
+        \ change with an immediate one, so an immediate request is a 409 while a pending\
+        \ change it does not name exists. Needs the write_applications permission\
+        \ and the cloud:write scope."
+      operationId: resizeApplicationDatabase
+      parameters:
+      - description: The organisation ID
+        explode: false
+        in: path
+        name: organisation
+        required: true
+        schema:
+          type: string
+        style: simple
+      - description: The application ID
+        explode: false
+        in: path
+        name: application
+        required: true
+        schema:
+          type: string
+        style: simple
+      - description: The database instance identifier
+        explode: false
+        in: path
+        name: instanceId
+        required: true
+        schema:
+          pattern: "^[a-z][a-z0-9-]{0,62}$"
+          type: string
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResizeApplicationDatabaseRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResizeApplicationDatabaseResponse'
+          description: The database already has that size. Nothing changed
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResizeApplicationDatabaseResponse'
+          description: "RDS accepted the change. Poll the database: rdsStatus is modifying\
+            \ until it is done"
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationDatabaseError'
+          description: "A shrink, or a storage increase under 10 %"
+        "404":
+          description: The application or the database was not found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationDatabaseError'
+          description: "Another database operation holds the lock, the pending database\
+            \ is not ready, the instance is not available, or an immediate request\
+            \ does not name a pending change"
+        "422":
+          description: The body is invalid
+        "502":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationDatabaseError'
+          description: The platform could not complete the request
+      summary: Resize a database of an application
+      tags:
+      - Application Database
+  /api/v3/organizations/{organisation}/applications/{application}/database/{instanceId}/promote:
+    post:
+      description: "Makes the ready database the one every environment, backup, restore\
+        \ and new environment uses, and redeploys each environment onto it (a brief\
+        \ interruption per environment). The previous database is kept, so promoting\
+        \ it again is the rollback. Take a backup before promoting: the retired database\
+        \ is not reachable through the backups API afterwards. Environments are redeployed\
+        \ within about 15 seconds of the call: redeployed, redeployQueued (not done\
+        \ yet), redeployFailed (with a reason) and upToDate list the outcome, and\
+        \ redeployRequired is failed plus queued. Repeating the request only touches\
+        \ environments not yet on the new revision. Refused with 409, changing nothing,\
+        \ when another database operation holds the application's lock, when the database\
+        \ is not ready, when a previous database is still kept (delete it first),\
+        \ when an environment has no user on it or its credentials cannot be read\
+        \ (environments lists them), or when it has no endpoint yet. Needs the delete_applications\
+        \ permission and the cloud:delete scope."
+      operationId: promoteApplicationDatabase
+      parameters:
+      - description: The organisation ID
+        explode: false
+        in: path
+        name: organisation
+        required: true
+        schema:
+          type: string
+        style: simple
+      - description: The application ID
+        explode: false
+        in: path
+        name: application
+        required: true
+        schema:
+          type: string
+        style: simple
+      - description: The database instance identifier
+        explode: false
+        in: path
+        name: instanceId
+        required: true
+        schema:
+          pattern: "^[a-z][a-z0-9-]{0,62}$"
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromoteApplicationDatabaseResponse'
+          description: The database is now the active database
+        "404":
+          description: The application or the database was not found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationDatabaseError'
+          description: "Another database operation holds the lock, not ready, a previous\
+            \ database is still kept, or an environment has no user (or unreadable\
+            \ credentials) on it"
+        "502":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationDatabaseError'
+          description: The platform could not complete the request
+        "504":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationDatabaseError'
+          description: "The promote did not answer in time and may have completed.\
+            \ Read the databases, or repeat the promote (it is idempotent)"
+      summary: Make a database the database of an application
+      tags:
+      - Application Database
   /api/v3/organizations/{organisation}/ci/values:
     get:
       description: "Returns the organisation's CI values and, without the repo filter,\
@@ -27125,6 +27519,546 @@ components:
           type: object
       required:
       - metadata
+      type: object
+    ProvisionApplicationDatabaseRequest:
+      example:
+        multiAz: false
+        engine: mysql
+        instanceClass: db.t4g.small
+        storageGb: 90
+      properties:
+        engine:
+          enum:
+          - mysql
+          - postgres
+          type: string
+        instanceClass:
+          default: db.t4g.micro
+          enum:
+          - db.t4g.micro
+          - db.t4g.small
+          - db.t4g.medium
+          - db.t4g.large
+          - db.t4g.xlarge
+          - db.t4g.2xlarge
+          example: db.t4g.small
+          type: string
+        storageGb:
+          default: 20
+          description: "Allocated storage in GiB. Storage autoscaling is on, up to\
+            \ 1000."
+          maximum: 900
+          minimum: 20
+          type: integer
+        multiAz:
+          default: false
+          type: boolean
+      required:
+      - engine
+      type: object
+    ApplicationDatabase:
+      example:
+        role: active
+        environmentSecretReferences:
+        - environmentSecretReferences
+        - environmentSecretReferences
+        multiAz: true
+        environments:
+        - environments
+        - environments
+        instanceClass: instanceClass
+        statusMessage: statusMessage
+        pendingModifications:
+          multiAz: true
+          instanceClass: instanceClass
+          storageGb: 1
+        createdAt: 5
+        endpoint: endpoint
+        instanceId: acme-api-db-postgres
+        engine: mysql
+        port: 0
+        environmentVariables:
+        - environmentVariables
+        - environmentVariables
+        environmentCredentialsSecrets:
+        - environment: environment
+          secretName: secretName
+        - environment: environment
+          secretName: secretName
+        retiredAt: 5
+        rdsStatus: available
+        status: active
+        storageGb: 6
+      properties:
+        instanceId:
+          example: acme-api-db-postgres
+          type: string
+        role:
+          enum:
+          - active
+          - next
+          - previous
+          type: string
+        status:
+          description: Poll this for a database being added.
+          enum:
+          - active
+          - provisioning
+          - ready
+          - failed
+          - previous
+          type: string
+        statusMessage:
+          description: Why a database failed.
+          type: string
+        engine:
+          enum:
+          - mysql
+          - postgres
+          type: string
+        rdsStatus:
+          description: The live instance status. Absent when it could not be read.
+          example: available
+          type: string
+        endpoint:
+          type: string
+        port:
+          type: integer
+        instanceClass:
+          type: string
+        storageGb:
+          type: integer
+        multiAz:
+          type: boolean
+        pendingModifications:
+          $ref: '#/components/schemas/ApplicationDatabase_pendingModifications'
+        createdAt:
+          description: Unix epoch milliseconds.
+          format: int64
+          type: integer
+        retiredAt:
+          description: "previous only: when it stopped being the active database."
+          format: int64
+          type: integer
+        environments:
+          description: "next only: the environments that have a user on this instance."
+          items:
+            type: string
+          type: array
+        environmentCredentialsSecrets:
+          description: "next only: the names of the secrets that hold each environment's\
+            \ credentials for this instance. Names, never values."
+          items:
+            $ref: '#/components/schemas/ApplicationDatabase_environmentCredentialsSecrets_inner'
+          type: array
+        environmentVariables:
+          description: "next only: DB_NEXT_HOST, DB_NEXT_PORT, DB_NEXT_DATABASE, DB_NEXT_ENGINE."
+          items:
+            type: string
+          type: array
+        environmentSecretReferences:
+          description: "next only: DB_NEXT_USERNAME and DB_NEXT_PASSWORD, secret references\
+            \ to the per-environment secrets above. Never values."
+          items:
+            type: string
+          type: array
+      type: object
+    ApplicationDatabases:
+      example:
+        next:
+          role: active
+          environmentSecretReferences:
+          - environmentSecretReferences
+          - environmentSecretReferences
+          multiAz: true
+          environments:
+          - environments
+          - environments
+          instanceClass: instanceClass
+          statusMessage: statusMessage
+          pendingModifications:
+            multiAz: true
+            instanceClass: instanceClass
+            storageGb: 1
+          createdAt: 5
+          endpoint: endpoint
+          instanceId: acme-api-db-postgres
+          engine: mysql
+          port: 0
+          environmentVariables:
+          - environmentVariables
+          - environmentVariables
+          environmentCredentialsSecrets:
+          - environment: environment
+            secretName: secretName
+          - environment: environment
+            secretName: secretName
+          retiredAt: 5
+          rdsStatus: available
+          status: active
+          storageGb: 6
+        orgName: orgName
+        previous:
+          role: active
+          environmentSecretReferences:
+          - environmentSecretReferences
+          - environmentSecretReferences
+          multiAz: true
+          environments:
+          - environments
+          - environments
+          instanceClass: instanceClass
+          statusMessage: statusMessage
+          pendingModifications:
+            multiAz: true
+            instanceClass: instanceClass
+            storageGb: 1
+          createdAt: 5
+          endpoint: endpoint
+          instanceId: acme-api-db-postgres
+          engine: mysql
+          port: 0
+          environmentVariables:
+          - environmentVariables
+          - environmentVariables
+          environmentCredentialsSecrets:
+          - environment: environment
+            secretName: secretName
+          - environment: environment
+            secretName: secretName
+          retiredAt: 5
+          rdsStatus: available
+          status: active
+          storageGb: 6
+        appName: appName
+        active:
+          role: active
+          environmentSecretReferences:
+          - environmentSecretReferences
+          - environmentSecretReferences
+          multiAz: true
+          environments:
+          - environments
+          - environments
+          instanceClass: instanceClass
+          statusMessage: statusMessage
+          pendingModifications:
+            multiAz: true
+            instanceClass: instanceClass
+            storageGb: 1
+          createdAt: 5
+          endpoint: endpoint
+          instanceId: acme-api-db-postgres
+          engine: mysql
+          port: 0
+          environmentVariables:
+          - environmentVariables
+          - environmentVariables
+          environmentCredentialsSecrets:
+          - environment: environment
+            secretName: secretName
+          - environment: environment
+            secretName: secretName
+          retiredAt: 5
+          rdsStatus: available
+          status: active
+          storageGb: 6
+      properties:
+        orgName:
+          type: string
+        appName:
+          type: string
+        active:
+          $ref: '#/components/schemas/ApplicationDatabase'
+        next:
+          $ref: '#/components/schemas/ApplicationDatabase'
+        previous:
+          $ref: '#/components/schemas/ApplicationDatabase'
+      type: object
+    ProvisionApplicationDatabaseAccepted:
+      example:
+        note: note
+        orgName: orgName
+        instanceId: instanceId
+        environmentSecretReferences:
+        - environmentSecretReferences
+        - environmentSecretReferences
+        engine: mysql
+        appName: appName
+        statusUrl: /api/v3/organizations/acme/applications/api/database/acme-api-db-postgres
+        environmentVariables:
+        - environmentVariables
+        - environmentVariables
+        message: message
+        status: provisioning
+      properties:
+        message:
+          type: string
+        orgName:
+          type: string
+        appName:
+          type: string
+        instanceId:
+          type: string
+        engine:
+          enum:
+          - mysql
+          - postgres
+          type: string
+        status:
+          enum:
+          - provisioning
+          - ready
+          - failed
+          type: string
+        statusUrl:
+          description: The API path to poll.
+          example: /api/v3/organizations/acme/applications/api/database/acme-api-db-postgres
+          type: string
+        environmentVariables:
+          items:
+            type: string
+          type: array
+        environmentSecretReferences:
+          description: "DB_NEXT_USERNAME and DB_NEXT_PASSWORD: secret references into\
+            \ the new database's own credentials. Never values."
+          items:
+            type: string
+          type: array
+        note:
+          type: string
+      type: object
+    PromoteApplicationDatabaseResponse:
+      example:
+        note: note
+        orgName: orgName
+        previous: previous
+        environments:
+        - environments
+        - environments
+        appName: appName
+        warnings:
+        - warnings
+        - warnings
+        active: active
+        message: message
+        redeployQueued:
+        - redeployQueued
+        - redeployQueued
+        redeployRequired:
+        - redeployRequired
+        - redeployRequired
+        redeployFailed:
+        - environment: environment
+          error: error
+        - environment: environment
+          error: error
+        upToDate:
+        - upToDate
+        - upToDate
+        redeployed:
+        - redeployed
+        - redeployed
+      properties:
+        message:
+          type: string
+        orgName:
+          type: string
+        appName:
+          type: string
+        active:
+          description: The database now in use.
+          type: string
+        previous:
+          description: The database kept for rollback. Absent when there was none.
+          type: string
+        environments:
+          description: Every environment that uses the database.
+          items:
+            type: string
+          type: array
+        redeployed:
+          description: Environments whose service was updated onto a new task definition
+            revision with a forced new deployment.
+          items:
+            type: string
+          type: array
+        redeployQueued:
+          description: Environments whose redeploy did not fit the request's time
+            budget and was queued. Not done yet; a failure is only logged.
+          items:
+            type: string
+          type: array
+        redeployFailed:
+          description: "Environments whose redeploy could not be started. The switch\
+            \ is done; they still run the previous revision, which still works."
+          items:
+            $ref: '#/components/schemas/PromoteApplicationDatabaseResponse_redeployFailed_inner'
+          type: array
+        upToDate:
+          description: "Environments that needed no redeploy: already on the new revision,\
+            \ or without a running service."
+          items:
+            type: string
+          type: array
+        redeployRequired:
+          description: "redeployFailed plus redeployQueued: the environments that\
+            \ still run the previous task definition."
+          items:
+            type: string
+          type: array
+        warnings:
+          description: Environments whose variables could not be updated. Repeat the
+            request.
+          items:
+            type: string
+          type: array
+        note:
+          type: string
+      type: object
+    ResizeApplicationDatabaseRequest:
+      description: "At least one of instanceClass, storageGb, multiAz."
+      example:
+        multiAz: true
+        applyImmediately: true
+        instanceClass: db.t4g.micro
+        storageGb: 90
+      properties:
+        instanceClass:
+          enum:
+          - db.t4g.micro
+          - db.t4g.small
+          - db.t4g.medium
+          - db.t4g.large
+          - db.t4g.xlarge
+          - db.t4g.2xlarge
+          type: string
+        storageGb:
+          description: "Grows only, by at least 10 %."
+          maximum: 900
+          minimum: 20
+          type: integer
+        multiAz:
+          type: boolean
+        applyImmediately:
+          default: true
+          description: "false: in the next maintenance window."
+          type: boolean
+      type: object
+    ResizeApplicationDatabaseResponse:
+      example:
+        note: note
+        orgName: orgName
+        instanceId: instanceId
+        role: active
+        appName: appName
+        statusUrl: statusUrl
+        applyImmediately: true
+        changes:
+          multiAz: true
+          instanceClass: instanceClass
+          storageGb: 0
+        message: message
+      properties:
+        message:
+          type: string
+        orgName:
+          type: string
+        appName:
+          type: string
+        instanceId:
+          type: string
+        role:
+          enum:
+          - active
+          - next
+          - previous
+          type: string
+        applyImmediately:
+          type: boolean
+        changes:
+          $ref: '#/components/schemas/ResizeApplicationDatabaseResponse_changes'
+        statusUrl:
+          description: The API path to poll.
+          type: string
+        note:
+          type: string
+      type: object
+    DeleteApplicationDatabaseResponse:
+      example:
+        note: note
+        orgName: orgName
+        instanceId: instanceId
+        appName: appName
+        message: message
+        status: deleting
+      properties:
+        message:
+          type: string
+        orgName:
+          type: string
+        appName:
+          type: string
+        instanceId:
+          type: string
+        status:
+          enum:
+          - deleting
+          - deleted
+          type: string
+        note:
+          description: No final snapshot was taken.
+          type: string
+      type: object
+    ApplicationDatabaseError:
+      example:
+        requested: provision
+        instanceId: instanceId
+        environments:
+        - environments
+        - environments
+        statusUrl: statusUrl
+        message: message
+        operation: provision
+        errors:
+        - errors
+        - errors
+      properties:
+        message:
+          type: string
+        operation:
+          description: "409 only: the operation that holds the application's lock."
+          enum:
+          - provision
+          - promote
+          - delete
+          type: string
+        requested:
+          description: "409 only: the operation that was refused."
+          enum:
+          - provision
+          - promote
+          - delete
+          type: string
+        instanceId:
+          description: "409 only: the pending or previous database that blocks the\
+            \ request, or the provision in flight."
+          type: string
+        statusUrl:
+          description: "409 only: for a provision in flight, the path to poll on the\
+            \ platform (this API serves it at the database route)."
+          type: string
+        environments:
+          description: "Promote 409 only: the environments that have no user, or unreadable\
+            \ credentials, on the instance."
+          items:
+            type: string
+          type: array
+        errors:
+          description: "Delete 500 only: what could not be cleaned up."
+          items:
+            type: string
+          type: array
       type: object
     CiValue:
       example:
@@ -47282,6 +48216,15 @@ components:
         endpoint:
           type: string
       type: object
+    deleteApplicationDatabase_request:
+      properties:
+        acknowledgeDataloss:
+          description: "Must be true: the database and its automated backups are deleted\
+            \ with no final snapshot."
+          type: boolean
+      required:
+      - acknowledgeDataloss
+      type: object
     listCiValues_200_response:
       example:
         values:
@@ -48674,6 +49617,56 @@ components:
         value:
           description: Environment variable value
           type: string
+      type: object
+    ApplicationDatabase_pendingModifications:
+      description: A resize RDS has accepted but not applied yet. Absent when there
+        is none.
+      example:
+        multiAz: true
+        instanceClass: instanceClass
+        storageGb: 1
+      properties:
+        instanceClass:
+          type: string
+        storageGb:
+          type: integer
+        multiAz:
+          type: boolean
+      type: object
+    ApplicationDatabase_environmentCredentialsSecrets_inner:
+      example:
+        environment: environment
+        secretName: secretName
+      properties:
+        environment:
+          type: string
+        secretName:
+          type: string
+      type: object
+    PromoteApplicationDatabaseResponse_redeployFailed_inner:
+      example:
+        environment: environment
+        error: error
+      properties:
+        environment:
+          type: string
+        error:
+          description: A short reason. Never a credential.
+          type: string
+      type: object
+    ResizeApplicationDatabaseResponse_changes:
+      description: "The fields that change: only those that differ from the live instance."
+      example:
+        multiAz: true
+        instanceClass: instanceClass
+        storageGb: 0
+      properties:
+        instanceClass:
+          type: string
+        storageGb:
+          type: integer
+        multiAz:
+          type: boolean
       type: object
     CiRunnerPoolConfig_businessHoursWarm:
       properties:

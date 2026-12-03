@@ -23,6 +23,7 @@ api_ai_tools.go
 api_ai_usage.go
 api_ai_vector_database.go
 api_alert_channels.go
+api_application_database.go
 api_applications.go
 api_backup_management.go
 api_cdn_metrics.go
@@ -106,6 +107,11 @@ docs/AlertChannelsAPI.md
 docs/Application.md
 docs/ApplicationCache.md
 docs/ApplicationDatabase.md
+docs/ApplicationDatabaseAPI.md
+docs/ApplicationDatabaseEnvironmentCredentialsSecretsInner.md
+docs/ApplicationDatabaseError.md
+docs/ApplicationDatabasePendingModifications.md
+docs/ApplicationDatabases.md
 docs/ApplicationDeploymentInformationInner.md
 docs/ApplicationFilesystem.md
 docs/ApplicationImageReference.md
@@ -233,6 +239,8 @@ docs/DecideToolProposalRequest.md
 docs/DeleteAIAgent200Response.md
 docs/DeleteAISession200Response.md
 docs/DeleteAgentOverlay200Response.md
+docs/DeleteApplicationDatabaseRequest.md
+docs/DeleteApplicationDatabaseResponse.md
 docs/DeleteAutoMode200Response.md
 docs/DeleteBackup200Response.md
 docs/DeleteCustomTool200Response.md
@@ -415,6 +423,10 @@ docs/PostSlackBotMessageRequest.md
 docs/ProjectsAPI.md
 docs/ProjectsDelete409Response.md
 docs/ProjectsDelete503Response.md
+docs/PromoteApplicationDatabaseResponse.md
+docs/PromoteApplicationDatabaseResponseRedeployFailedInner.md
+docs/ProvisionApplicationDatabaseAccepted.md
+docs/ProvisionApplicationDatabaseRequest.md
 docs/PurgeAPI.md
 docs/PurgeCreate200Response.md
 docs/PurgeCreateRequest.md
@@ -429,6 +441,9 @@ docs/QueryVectorCollection200ResponsePagination.md
 docs/QueryVectorCollection200ResponseResultsInner.md
 docs/QueryVectorCollectionRequest.md
 docs/QueryVectorCollectionRequestFilter.md
+docs/ResizeApplicationDatabaseRequest.md
+docs/ResizeApplicationDatabaseResponse.md
+docs/ResizeApplicationDatabaseResponseChanges.md
 docs/ResourceAttachment.md
 docs/ResourcesAPI.md
 docs/RestoreDatabase202Response.md
@@ -754,6 +769,10 @@ model_alert_channel_summary.go
 model_application.go
 model_application_cache.go
 model_application_database.go
+model_application_database_environment_credentials_secrets_inner.go
+model_application_database_error.go
+model_application_database_pending_modifications.go
+model_application_databases.go
 model_application_deployment_information_inner.go
 model_application_filesystem.go
 model_application_image_reference.go
@@ -870,6 +889,8 @@ model_decide_tool_proposal_request.go
 model_delete_agent_overlay_200_response.go
 model_delete_ai_agent_200_response.go
 model_delete_ai_session_200_response.go
+model_delete_application_database_request.go
+model_delete_application_database_response.go
 model_delete_auto_mode_200_response.go
 model_delete_backup_200_response.go
 model_delete_custom_tool_200_response.go
@@ -1045,6 +1066,10 @@ model_post_slack_bot_message_201_response.go
 model_post_slack_bot_message_request.go
 model_projects_delete_409_response.go
 model_projects_delete_503_response.go
+model_promote_application_database_response.go
+model_promote_application_database_response_redeploy_failed_inner.go
+model_provision_application_database_accepted.go
+model_provision_application_database_request.go
 model_purge_create_200_response.go
 model_purge_create_request.go
 model_purge_org_resource_200_response.go
@@ -1058,6 +1083,9 @@ model_query_vector_collection_200_response_pagination.go
 model_query_vector_collection_200_response_results_inner.go
 model_query_vector_collection_request.go
 model_query_vector_collection_request_filter.go
+model_resize_application_database_request.go
+model_resize_application_database_response.go
+model_resize_application_database_response_changes.go
 model_resource_attachment.go
 model_restore_database_202_response.go
 model_restore_database_request.go
@@ -1361,6 +1389,7 @@ test/api_ai_tools_test.go
 test/api_ai_usage_test.go
 test/api_ai_vector_database_test.go
 test/api_alert_channels_test.go
+test/api_application_database_test.go
 test/api_applications_test.go
 test/api_backup_management_test.go
 test/api_cdn_metrics_test.go
