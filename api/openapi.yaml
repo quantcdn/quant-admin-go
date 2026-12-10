@@ -10,7 +10,7 @@ info:
     - **KV per project.** Some KV operations also have a limit per project, shared by every token: kv-admin 10 requests per minute (index create, delete and resume; upgrade; export create and resume; ledger declare, raise and drop), kv-erase 30 (ledger subject preview and shred), kv-verify 6 (ledger verify).
     - **Responses.** Over a limit the answer is 429 with a Retry-After header (seconds). KV routes answer the V2KvError body with code RATE_LIMITED and retryable true; other routes answer {"message": "Too Many Attempts."}. Rate-limited routes send RateLimit-Limit, RateLimit-Remaining and RateLimit-Reset (IETF draft; Reset is seconds until the window resets) and X-RateLimit-Limit and X-RateLimit-Remaining on the responses of requests that reach a limiter, and X-RateLimit-Reset (Unix time) on a 429. A request refused before a limiter runs (for example a 401, 403 or 404 from an earlier check) can come back without these headers. When two limits apply, the headers describe the one with fewer requests left. Wait Retry-After seconds, then send the request again.
   title: QuantCDN API
-  version: 4.40.1
+  version: 4.41.0
 servers:
 - description: QuantCDN Public Cloud
   url: https://dashboard.quantcdn.io
@@ -21286,7 +21286,8 @@ paths:
         schema:
           type: string
         style: simple
-      - description: Filter by orchestration status
+      - description: Filter by orchestration status. `completed_with_failures` is
+          the end state when the run finished but at least one item failed.
         explode: true
         in: query
         name: status
@@ -21297,6 +21298,7 @@ paths:
           - running
           - paused
           - completed
+          - completed_with_failures
           - failed
           - cancelled
           type: string
@@ -21351,6 +21353,14 @@ paths:
              *
              * **Auto-start:**
              * By default, the orchestration starts immediately. Set `autoStart: false` to create in pending state.
+             *
+             * **Item keys:**
+             * Items may carry an `itemKey` (1-200 characters, letters, digits and `. _ : @ / = + -`, starting with a
+             * letter or digit, unique per orchestration; default `item-<position>`). It identifies the item in the batch
+             * results. Poll `GET .../orchestrations/{orchestrationId}` for status and `.../batches` for per-item results.
+             * The platform's 400 validation errors are returned unchanged.
+             *
+             * With failed items the run ends `completed_with_failures`, otherwise `completed`.
       operationId: createOrchestration
       parameters:
       - description: The organisation machine name
@@ -21375,9 +21385,13 @@ paths:
                 type: object
           description: Orchestration created
         "400":
-          description: Invalid request
+          description: "Invalid request (platform validation error, returned unchanged:\
+            \ bad itemKey, duplicate itemKey, ...)"
         "403":
           description: Access denied
+        "422":
+          description: "Invalid request fields (portal validation, e.g. a `delivery`\
+            \ field, which is not supported)"
         "500":
           description: Failed to create orchestration
       summary: Create Durable Orchestration
@@ -21428,6 +21442,9 @@ paths:
              * - `completed`: Successfully processed
              * - `failed`: Failed processing
              * - `pending`: Awaiting processing
+             *
+             * **Status:** `pending`, `running`, `paused`, `completed`, `completed_with_failures`, `failed`, `cancelled`.
+             * `completed_with_failures` is the end state when the run finished but at least one item failed.
       operationId: getOrchestration
       parameters:
       - description: The organisation machine name
@@ -21625,8 +21642,14 @@ paths:
       - AI Orchestrations
   /api/v3/organizations/{organisation}/ai/orchestrations/{orchestrationId}/batches:
     get:
-      description: Get history of batches processed by this orchestration. Returns
-        paginated batch records with status and item counts.
+      description: "Get history of batches processed by this orchestration. Returns\
+        \ paginated batch records with status and item counts, ordered by batch index.\
+        \ Each entry in a batch's `results` carries the item's `itemKey` and `outcome`:\
+        \ `{status: succeeded|failed, output, error: {reason, message}, model, usage}`,\
+        \ with `output` present when `succeeded` and `error` present when `failed`.\
+        \ Poll this endpoint for per-item results. To page through results, pass the\
+        \ `nextToken` from the previous response as `startAfter`; when `nextToken`\
+        \ is absent there are no more pages."
       operationId: listOrchestrationBatches
       parameters:
       - description: The organisation machine name
@@ -21651,17 +21674,47 @@ paths:
         name: limit
         required: false
         schema:
-          default: 20
+          default: 25
           maximum: 100
           minimum: 1
           type: integer
         style: form
-      - description: Pagination cursor from previous response
+      - description: Return batches with a batch index greater than this value. Use
+          the `nextToken` from the previous response.
+        explode: true
+        in: query
+        name: startAfter
+        required: false
+        schema:
+          minimum: 0
+          type: integer
+        style: form
+      - description: "Only return batches with this status. The platform does not\
+          \ yet apply `startAfter` to status-filtered queries, so only the first page\
+          \ of a filtered result is reachable."
+        explode: true
+        in: query
+        name: status
+        required: false
+        schema:
+          enum:
+          - pending
+          - running
+          - completed
+          - failed
+          example: failed
+          type: string
+        style: form
+      - deprecated: true
+        description: "Deprecated. Any string is accepted. A batch index (digits) is\
+          \ treated as `startAfter`, which wins when both are given. Any other value\
+          \ is ignored: the platform has no opaque cursor."
         explode: true
         in: query
         name: cursor
         required: false
         schema:
+          maxLength: 255
           type: string
         style: form
       responses:
@@ -21675,6 +21728,8 @@ paths:
           description: Access denied
         "404":
           description: Orchestration not found
+        "422":
+          description: Invalid query parameters
         "500":
           description: Failed to list orchestration batches
       summary: List Orchestration Batches
@@ -22426,11 +22481,14 @@ paths:
       - AI Tool Approval
   /api/v3/organizations/{organisation}/ai/tool-proposals/{proposalId}/decision:
     post:
-      description: Approves or rejects a tool approval proposal. QuantGov AI-governance
-        organisations only; any other organisation gets 404. Only the QuantCode PKCE
-        token with the `ai:approve` scope may call this. Any other token gets 403
-        with `This token cannot decide tool approvals.` The upstream status and body
-        are returned unchanged.
+      description: "Approves or rejects a tool approval proposal. QuantGov AI-governance\
+        \ organisations only; any other organisation gets 404. Only the QuantCode\
+        \ PKCE token with the `ai:approve` scope may call this. Any other token gets\
+        \ 403 with `This token cannot decide tool approvals.` The caller decides their\
+        \ own proposal, or any proposal of the organisation with the AI approver permission;\
+        \ another proposal is answered as 404. The `session` scope is only for the\
+        \ requester of an interactive proposal (403 otherwise). The upstream status\
+        \ and body are returned unchanged."
       operationId: decideToolProposal
       parameters:
       - description: The organisation ID
@@ -27425,9 +27483,11 @@ components:
           architecture: architecture
           enableCrossEnvNetworking: false
         database:
+          maxAcu: 3.1987194707544178
           multiAz: false
           engine: mysql
           instanceClass: db.t4g.micro
+          class: rds-instance
           storageGb: 20
         environment:
         - name: name
@@ -27558,6 +27618,7 @@ components:
       type: object
     ApplicationDatabaseInstance:
       example:
+        maxAcu: 6.027456183070403
         role: active
         environmentSecretReferences:
         - environmentSecretReferences
@@ -27571,12 +27632,12 @@ components:
         pendingModifications:
           multiAz: true
           instanceClass: instanceClass
-          storageGb: 1
-        createdAt: 5
+          storageGb: 2
+        createdAt: 7
         endpoint: endpoint
         instanceId: acme-api-db-postgres
         engine: mysql
-        port: 0
+        port: 5
         environmentVariables:
         - environmentVariables
         - environmentVariables
@@ -27585,10 +27646,13 @@ components:
           secretName: secretName
         - environment: environment
           secretName: secretName
-        retiredAt: 5
+        secondsUntilAutoPause: 1
+        retiredAt: 9
+        minAcu: 0.8008281904610115
+        class: aurora-serverless
         rdsStatus: available
         status: active
-        storageGb: 6
+        storageGb: 5
       properties:
         instanceId:
           example: acme-api-db-postgres
@@ -27616,6 +27680,23 @@ components:
           - mysql
           - postgres
           type: string
+        class:
+          description: "Present for an Aurora Serverless cluster only. Absent: an\
+            \ RDS instance. A serverless database has minAcu, maxAcu and secondsUntilAutoPause\
+            \ and no instanceClass, storageGb, multiAz or pendingModifications; rdsStatus\
+            \ is the cluster status."
+          enum:
+          - aurora-serverless
+          type: string
+        minAcu:
+          description: aurora-serverless only.
+          type: number
+        maxAcu:
+          description: aurora-serverless only.
+          type: number
+        secondsUntilAutoPause:
+          description: aurora-serverless only.
+          type: integer
         rdsStatus:
           description: The live instance status. Absent when it could not be read.
           example: available
@@ -27666,6 +27747,7 @@ components:
     ApplicationDatabases:
       example:
         next:
+          maxAcu: 6.027456183070403
           role: active
           environmentSecretReferences:
           - environmentSecretReferences
@@ -27679,12 +27761,12 @@ components:
           pendingModifications:
             multiAz: true
             instanceClass: instanceClass
-            storageGb: 1
-          createdAt: 5
+            storageGb: 2
+          createdAt: 7
           endpoint: endpoint
           instanceId: acme-api-db-postgres
           engine: mysql
-          port: 0
+          port: 5
           environmentVariables:
           - environmentVariables
           - environmentVariables
@@ -27693,12 +27775,16 @@ components:
             secretName: secretName
           - environment: environment
             secretName: secretName
-          retiredAt: 5
+          secondsUntilAutoPause: 1
+          retiredAt: 9
+          minAcu: 0.8008281904610115
+          class: aurora-serverless
           rdsStatus: available
           status: active
-          storageGb: 6
+          storageGb: 5
         orgName: orgName
         previous:
+          maxAcu: 6.027456183070403
           role: active
           environmentSecretReferences:
           - environmentSecretReferences
@@ -27712,12 +27798,12 @@ components:
           pendingModifications:
             multiAz: true
             instanceClass: instanceClass
-            storageGb: 1
-          createdAt: 5
+            storageGb: 2
+          createdAt: 7
           endpoint: endpoint
           instanceId: acme-api-db-postgres
           engine: mysql
-          port: 0
+          port: 5
           environmentVariables:
           - environmentVariables
           - environmentVariables
@@ -27726,12 +27812,16 @@ components:
             secretName: secretName
           - environment: environment
             secretName: secretName
-          retiredAt: 5
+          secondsUntilAutoPause: 1
+          retiredAt: 9
+          minAcu: 0.8008281904610115
+          class: aurora-serverless
           rdsStatus: available
           status: active
-          storageGb: 6
+          storageGb: 5
         appName: appName
         active:
+          maxAcu: 6.027456183070403
           role: active
           environmentSecretReferences:
           - environmentSecretReferences
@@ -27745,12 +27835,12 @@ components:
           pendingModifications:
             multiAz: true
             instanceClass: instanceClass
-            storageGb: 1
-          createdAt: 5
+            storageGb: 2
+          createdAt: 7
           endpoint: endpoint
           instanceId: acme-api-db-postgres
           engine: mysql
-          port: 0
+          port: 5
           environmentVariables:
           - environmentVariables
           - environmentVariables
@@ -27759,10 +27849,13 @@ components:
             secretName: secretName
           - environment: environment
             secretName: secretName
-          retiredAt: 5
+          secondsUntilAutoPause: 1
+          retiredAt: 9
+          minAcu: 0.8008281904610115
+          class: aurora-serverless
           rdsStatus: available
           status: active
-          storageGb: 6
+          storageGb: 5
       properties:
         orgName:
           type: string
@@ -27917,11 +28010,17 @@ components:
           type: string
       type: object
     ResizeApplicationDatabaseRequest:
-      description: "At least one of instanceClass, storageGb, multiAz."
+      description: "At least one sizing field: instanceClass, storageGb, multiAz for\
+        \ an RDS instance; minAcu, maxAcu, secondsUntilAutoPause for an Aurora Serverless\
+        \ cluster (`class: aurora-serverless`). The fields of the other class answer\
+        \ 400."
       example:
+        maxAcu: 3.1987194707544178
         multiAz: true
         applyImmediately: true
         instanceClass: db.t4g.micro
+        secondsUntilAutoPause: 51633
+        minAcu: 9.643929892912645
         storageGb: 90
       properties:
         instanceClass:
@@ -27942,8 +28041,24 @@ components:
           type: boolean
         applyImmediately:
           default: true
-          description: "false: in the next maintenance window."
+          description: "false: in the next maintenance window. Ignored for aurora-serverless\
+            \ (always now)."
           type: boolean
+        minAcu:
+          description: aurora-serverless only. Steps of 0.5; 0 lets the cluster pause.
+          maximum: 16
+          minimum: 0
+          type: number
+        maxAcu:
+          description: aurora-serverless only. Steps of 0.5.
+          maximum: 16
+          minimum: 1
+          type: number
+        secondsUntilAutoPause:
+          description: "aurora-serverless only: idle time before a 0-ACU cluster pauses."
+          maximum: 86400
+          minimum: 300
+          type: integer
       type: object
     ResizeApplicationDatabaseResponse:
       example:
@@ -44289,6 +44404,20 @@ components:
             type: string
           type: array
       type: object
+    listAIAgents_200_response_agents_inner_responseFormat:
+      description: "Item output schema: {type: json, jsonSchema}."
+      example:
+        jsonSchema: "{}"
+        type: json
+      nullable: true
+      properties:
+        type:
+          enum:
+          - json
+          type: string
+        jsonSchema:
+          type: object
+      type: object
     listAIAgents_200_response_agents_inner:
       example:
         assignedSkills:
@@ -44307,6 +44436,9 @@ components:
           tools:
           - tools
           - tools
+        responseFormat:
+          jsonSchema: "{}"
+          type: json
         reasoningEffort: low
         hasOverlay: true
         createdAt: 2000-01-23T04:56:07.000+00:00
@@ -44375,6 +44507,8 @@ components:
           items:
             $ref: '#/components/schemas/listAIAgents_200_response_agents_inner_mcpServers_inner'
           type: array
+        responseFormat:
+          $ref: '#/components/schemas/listAIAgents_200_response_agents_inner_responseFormat'
         isGlobal:
           type: boolean
         hasOverlay:
@@ -44405,6 +44539,9 @@ components:
             tools:
             - tools
             - tools
+          responseFormat:
+            jsonSchema: "{}"
+            type: json
           reasoningEffort: low
           hasOverlay: true
           createdAt: 2000-01-23T04:56:07.000+00:00
@@ -44437,6 +44574,9 @@ components:
             tools:
             - tools
             - tools
+          responseFormat:
+            jsonSchema: "{}"
+            type: json
           reasoningEffort: low
           hasOverlay: true
           createdAt: 2000-01-23T04:56:07.000+00:00
@@ -44473,6 +44613,21 @@ components:
           type: array
       required:
       - server
+      type: object
+    createAIAgent_request_responseFormat:
+      description: "Item output schema for orchestration runs: {type: json, jsonSchema}.\
+        \ Unknown keys are rejected. On update, null removes it."
+      properties:
+        type:
+          enum:
+          - json
+          type: string
+        jsonSchema:
+          description: A JSON Schema object
+          type: object
+      required:
+      - jsonSchema
+      - type
       type: object
     createAIAgent_request:
       properties:
@@ -44551,6 +44706,8 @@ components:
           items:
             $ref: '#/components/schemas/createAIAgent_request_mcpServers_inner'
           type: array
+        responseFormat:
+          $ref: '#/components/schemas/createAIAgent_request_responseFormat'
         filterPolicies:
           description: Filter policy IDs to apply to this agent's inference requests
           items:
@@ -44595,6 +44752,9 @@ components:
           tools:
           - tools
           - tools
+        responseFormat:
+          jsonSchema: "{}"
+          type: json
         reasoningEffort: low
         hasOverlay: true
         systemPrompt: systemPrompt
@@ -44676,6 +44836,8 @@ components:
           items:
             $ref: '#/components/schemas/listAIAgents_200_response_agents_inner_mcpServers_inner'
           type: array
+        responseFormat:
+          $ref: '#/components/schemas/listAIAgents_200_response_agents_inner_responseFormat'
         isGlobal:
           description: Whether this is a platform-managed global agent
           type: boolean
@@ -44711,6 +44873,9 @@ components:
             tools:
             - tools
             - tools
+          responseFormat:
+            jsonSchema: "{}"
+            type: json
           reasoningEffort: low
           hasOverlay: true
           systemPrompt: systemPrompt
@@ -44799,6 +44964,8 @@ components:
           items:
             $ref: '#/components/schemas/createAIAgent_request_mcpServers_inner'
           type: array
+        responseFormat:
+          $ref: '#/components/schemas/createAIAgent_request_responseFormat'
         filterPolicies:
           description: Filter policy IDs to apply to this agent's inference requests
           items:
@@ -46645,6 +46812,16 @@ components:
           nullable: true
           type: string
       type: object
+    createOrchestration_request_inputSource_items_inner:
+      properties:
+        itemKey:
+          description: "Caller-chosen item key, unique within the orchestration. Identifies\
+            \ the item in the batch results. Defaults to `item-<position>`."
+          maxLength: 200
+          minLength: 1
+          pattern: "^[A-Za-z0-9][A-Za-z0-9._:@/=+-]*$"
+          type: string
+      type: object
     createOrchestration_request_inputSource:
       properties:
         type:
@@ -46657,7 +46834,7 @@ components:
         items:
           description: Static items (for type=static)
           items:
-            type: object
+            $ref: '#/components/schemas/createOrchestration_request_inputSource_items_inner'
           type: array
         taskQuery:
           description: Task query filters (for type=task_query)
@@ -46685,6 +46862,23 @@ components:
         conditionPrompt:
           description: AI prompt to evaluate stop (for type=condition)
           type: string
+      type: object
+    createOrchestration_request_retryPolicy:
+      properties:
+        maxRetries:
+          default: 3
+          description: "Maximum retry attempts per item for agent and tool items (retries\
+            \ 408, 429, 5xx and timeouts)"
+          maximum: 5
+          minimum: 0
+          type: integer
+        backoffMs:
+          default: 1000
+          description: "Base backoff in milliseconds; doubles per retry with jitter,\
+            \ capped at 30 seconds"
+          maximum: 30000
+          minimum: 0
+          type: integer
       type: object
     createOrchestration_request:
       properties:
@@ -46724,6 +46918,8 @@ components:
           type: integer
         stopCondition:
           $ref: '#/components/schemas/createOrchestration_request_stopCondition'
+        retryPolicy:
+          $ref: '#/components/schemas/createOrchestration_request_retryPolicy'
         assignedSkills:
           description: Skill IDs to assign
           items:
@@ -46742,19 +46938,83 @@ components:
       - inputSource
       - name
       type: object
+    listOrchestrationBatches_200_response_batches_inner_results_inner_outcome_error:
+      description: Present when `status` is `failed`.
+      example:
+        reason: reason
+        message: message
+      properties:
+        reason:
+          type: string
+        message:
+          type: string
+      type: object
+    listOrchestrationBatches_200_response_batches_inner_results_inner_outcome:
+      example:
+        output: ""
+        error:
+          reason: reason
+          message: message
+        status: succeeded
+      properties:
+        status:
+          enum:
+          - succeeded
+          - failed
+          type: string
+        output:
+          description: The item's result. Present when `status` is `succeeded`.
+        error:
+          $ref: '#/components/schemas/listOrchestrationBatches_200_response_batches_inner_results_inner_outcome_error'
+      type: object
+    listOrchestrationBatches_200_response_batches_inner_results_inner:
+      example:
+        itemKey: itemKey
+        outcome:
+          output: ""
+          error:
+            reason: reason
+            message: message
+          status: succeeded
+      properties:
+        itemKey:
+          description: "The item's key (caller-chosen, or `item-<position>`)"
+          type: string
+        outcome:
+          $ref: '#/components/schemas/listOrchestrationBatches_200_response_batches_inner_results_inner_outcome'
+      type: object
     listOrchestrationBatches_200_response_batches_inner:
       example:
         completedAt: 2000-01-23T04:56:07.000+00:00
         failedCount: 5
         orchestrationId: orchestrationId
-        iteration: 0
+        index: 0
+        iteration: 6
         startedAt: 2000-01-23T04:56:07.000+00:00
         batchId: batchId
-        completedCount: 1
+        completedCount: 5
         error: error
-        itemCount: 6
+        results:
+        - itemKey: itemKey
+          outcome:
+            output: ""
+            error:
+              reason: reason
+              message: message
+            status: succeeded
+        - itemKey: itemKey
+          outcome:
+            output: ""
+            error:
+              reason: reason
+              message: message
+            status: succeeded
+        itemCount: 1
         status: pending
       properties:
+        index:
+          description: Batch index; the value used for `startAfter`/`nextToken`
+          type: integer
         batchId:
           type: string
         orchestrationId:
@@ -46783,6 +47043,11 @@ components:
         error:
           nullable: true
           type: string
+        results:
+          description: Per-item results
+          items:
+            $ref: '#/components/schemas/listOrchestrationBatches_200_response_batches_inner_results_inner'
+          type: array
       type: object
     listOrchestrationBatches_200_response:
       example:
@@ -46791,30 +47056,80 @@ components:
         - completedAt: 2000-01-23T04:56:07.000+00:00
           failedCount: 5
           orchestrationId: orchestrationId
-          iteration: 0
+          index: 0
+          iteration: 6
           startedAt: 2000-01-23T04:56:07.000+00:00
           batchId: batchId
-          completedCount: 1
+          completedCount: 5
           error: error
-          itemCount: 6
+          results:
+          - itemKey: itemKey
+            outcome:
+              output: ""
+              error:
+                reason: reason
+                message: message
+              status: succeeded
+          - itemKey: itemKey
+            outcome:
+              output: ""
+              error:
+                reason: reason
+                message: message
+              status: succeeded
+          itemCount: 1
           status: pending
         - completedAt: 2000-01-23T04:56:07.000+00:00
           failedCount: 5
           orchestrationId: orchestrationId
-          iteration: 0
+          index: 0
+          iteration: 6
           startedAt: 2000-01-23T04:56:07.000+00:00
           batchId: batchId
-          completedCount: 1
+          completedCount: 5
           error: error
-          itemCount: 6
+          results:
+          - itemKey: itemKey
+            outcome:
+              output: ""
+              error:
+                reason: reason
+                message: message
+              status: succeeded
+          - itemKey: itemKey
+            outcome:
+              output: ""
+              error:
+                reason: reason
+                message: message
+              status: succeeded
+          itemCount: 1
           status: pending
+        orchestrationId: orchestrationId
+        nextToken: 2
+        progress: "{}"
+        status: status
       properties:
+        orchestrationId:
+          type: string
+        status:
+          description: Current orchestration status
+          type: string
+        progress:
+          description: Orchestration progress counters
+          type: object
         batches:
           items:
             $ref: '#/components/schemas/listOrchestrationBatches_200_response_batches_inner'
           type: array
+        nextToken:
+          description: Batch index to pass as `startAfter` to fetch the next page.
+            Absent on the last page.
+          type: integer
         nextCursor:
-          nullable: true
+          deprecated: true
+          description: "Deprecated alias of `nextToken` as a string, for clients written\
+            \ before `startAfter`. Pass it as `cursor` or `startAfter`."
           type: string
       type: object
     listSlackBots_200_response_bots_inner:
@@ -49589,14 +49904,35 @@ components:
           type: integer
       type: object
     CreateApplicationRequest_database:
-      description: Optional database configuration
+      description: "Optional database configuration. class rds-instance (default):\
+        \ an RDS instance sized by instanceClass, storageGb, multiAz. class aurora-serverless:\
+        \ one Aurora Serverless v2 cluster shared by all the application's environments;\
+        \ it scales from 0 ACU (pauses after 300 s idle) to maxAcu, and instanceClass,\
+        \ storageGb and multiAz do not apply. The first connection after a pause takes\
+        \ some seconds: the app must retry it."
       example:
+        maxAcu: 3.1987194707544178
         multiAz: false
         engine: mysql
         instanceClass: db.t4g.micro
+        class: rds-instance
         storageGb: 20
       nullable: true
       properties:
+        class:
+          default: rds-instance
+          description: The database class.
+          enum:
+          - rds-instance
+          - aurora-serverless
+          type: string
+        maxAcu:
+          default: 4
+          description: "aurora-serverless only: the capacity ceiling in ACUs, in steps\
+            \ of 0.5."
+          maximum: 16
+          minimum: 1
+          type: number
         engine:
           default: mysql
           description: "Database engine type (MySQL 8.4, Postgres)"
@@ -49611,8 +49947,11 @@ components:
           type: string
         storageGb:
           default: 20
-          description: Allocated storage in GiB
+          description: "Allocated storage in GiB. Storage autoscaling is on, up to\
+            \ 1000."
           example: 20
+          maximum: 900
+          minimum: 20
           type: integer
         multiAz:
           default: false
@@ -49654,7 +49993,7 @@ components:
       example:
         multiAz: true
         instanceClass: instanceClass
-        storageGb: 1
+        storageGb: 2
       properties:
         instanceClass:
           type: string

@@ -18,6 +18,7 @@ Name | Type | Description | Notes
 **GuardrailPreset** | Pointer to **string** |  | [optional] 
 **FilterPolicies** | Pointer to **[]string** | Filter policy IDs applied to this agent&#39;s requests (organisation agents) | [optional] 
 **McpServers** | Pointer to [**[]ListAIAgents200ResponseAgentsInnerMcpServersInner**](ListAIAgents200ResponseAgentsInnerMcpServersInner.md) | Attached MCP servers. A platform agent shows its organisation overlay&#39;s attachments. | [optional] 
+**ResponseFormat** | Pointer to [**NullableListAIAgents200ResponseAgentsInnerResponseFormat**](ListAIAgents200ResponseAgentsInnerResponseFormat.md) |  | [optional] 
 **IsGlobal** | Pointer to **bool** |  | [optional] 
 **HasOverlay** | Pointer to **bool** |  | [optional] 
 **CreatedAt** | Pointer to **time.Time** |  | [optional] 
@@ -402,6 +403,41 @@ SetMcpServers sets McpServers field to given value.
 
 HasMcpServers returns a boolean if a field has been set.
 
+### GetResponseFormat
+
+`func (o *ListAIAgents200ResponseAgentsInner) GetResponseFormat() ListAIAgents200ResponseAgentsInnerResponseFormat`
+
+GetResponseFormat returns the ResponseFormat field if non-nil, zero value otherwise.
+
+### GetResponseFormatOk
+
+`func (o *ListAIAgents200ResponseAgentsInner) GetResponseFormatOk() (*ListAIAgents200ResponseAgentsInnerResponseFormat, bool)`
+
+GetResponseFormatOk returns a tuple with the ResponseFormat field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetResponseFormat
+
+`func (o *ListAIAgents200ResponseAgentsInner) SetResponseFormat(v ListAIAgents200ResponseAgentsInnerResponseFormat)`
+
+SetResponseFormat sets ResponseFormat field to given value.
+
+### HasResponseFormat
+
+`func (o *ListAIAgents200ResponseAgentsInner) HasResponseFormat() bool`
+
+HasResponseFormat returns a boolean if a field has been set.
+
+### SetResponseFormatNil
+
+`func (o *ListAIAgents200ResponseAgentsInner) SetResponseFormatNil(b bool)`
+
+ SetResponseFormatNil sets the value for ResponseFormat to be an explicit nil
+
+### UnsetResponseFormat
+`func (o *ListAIAgents200ResponseAgentsInner) UnsetResponseFormat()`
+
+UnsetResponseFormat ensures that no value is present for ResponseFormat, not even an explicit nil
 ### GetIsGlobal
 
 `func (o *ListAIAgents200ResponseAgentsInner) GetIsGlobal() bool`

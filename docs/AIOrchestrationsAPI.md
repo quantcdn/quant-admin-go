@@ -307,7 +307,7 @@ Name | Type | Description  | Notes
 
 ## ListOrchestrationBatches
 
-> ListOrchestrationBatches200Response ListOrchestrationBatches(ctx, organisation, orchestrationId).Limit(limit).Cursor(cursor).Execute()
+> ListOrchestrationBatches200Response ListOrchestrationBatches(ctx, organisation, orchestrationId).Limit(limit).StartAfter(startAfter).Status(status).Cursor(cursor).Execute()
 
 List Orchestration Batches
 
@@ -328,12 +328,14 @@ import (
 func main() {
 	organisation := "organisation_example" // string | The organisation machine name
 	orchestrationId := "orchestrationId_example" // string | Orchestration identifier
-	limit := int32(56) // int32 | Maximum number of batches to return (optional) (default to 20)
-	cursor := "cursor_example" // string | Pagination cursor from previous response (optional)
+	limit := int32(56) // int32 | Maximum number of batches to return (optional) (default to 25)
+	startAfter := int32(56) // int32 | Return batches with a batch index greater than this value. Use the `nextToken` from the previous response. (optional)
+	status := "failed" // string | Only return batches with this status. The platform does not yet apply `startAfter` to status-filtered queries, so only the first page of a filtered result is reachable. (optional)
+	cursor := "cursor_example" // string | Deprecated. Any string is accepted. A batch index (digits) is treated as `startAfter`, which wins when both are given. Any other value is ignored: the platform has no opaque cursor. (optional)
 
 	configuration := openapiclient.NewConfiguration()
 	apiClient := openapiclient.NewAPIClient(configuration)
-	resp, r, err := apiClient.AIOrchestrationsAPI.ListOrchestrationBatches(context.Background(), organisation, orchestrationId).Limit(limit).Cursor(cursor).Execute()
+	resp, r, err := apiClient.AIOrchestrationsAPI.ListOrchestrationBatches(context.Background(), organisation, orchestrationId).Limit(limit).StartAfter(startAfter).Status(status).Cursor(cursor).Execute()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error when calling `AIOrchestrationsAPI.ListOrchestrationBatches``: %v\n", err)
 		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
@@ -361,8 +363,10 @@ Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
 
 
- **limit** | **int32** | Maximum number of batches to return | [default to 20]
- **cursor** | **string** | Pagination cursor from previous response | 
+ **limit** | **int32** | Maximum number of batches to return | [default to 25]
+ **startAfter** | **int32** | Return batches with a batch index greater than this value. Use the &#x60;nextToken&#x60; from the previous response. | 
+ **status** | **string** | Only return batches with this status. The platform does not yet apply &#x60;startAfter&#x60; to status-filtered queries, so only the first page of a filtered result is reachable. | 
+ **cursor** | **string** | Deprecated. Any string is accepted. A batch index (digits) is treated as &#x60;startAfter&#x60;, which wins when both are given. Any other value is ignored: the platform has no opaque cursor. | 
 
 ### Return type
 
@@ -404,7 +408,7 @@ import (
 
 func main() {
 	organisation := "organisation_example" // string | The organisation machine name
-	status := "status_example" // string | Filter by orchestration status (optional)
+	status := "status_example" // string | Filter by orchestration status. `completed_with_failures` is the end state when the run finished but at least one item failed. (optional)
 	limit := int32(56) // int32 | Maximum number of results (optional) (default to 20)
 	cursor := "cursor_example" // string | Pagination cursor from previous response (optional)
 
@@ -436,7 +440,7 @@ Other parameters are passed through a pointer to a apiListOrchestrationsRequest 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
 
- **status** | **string** | Filter by orchestration status | 
+ **status** | **string** | Filter by orchestration status. &#x60;completed_with_failures&#x60; is the end state when the run finished but at least one item failed. | 
  **limit** | **int32** | Maximum number of results | [default to 20]
  **cursor** | **string** | Pagination cursor from previous response | 
 

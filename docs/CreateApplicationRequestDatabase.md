@@ -4,9 +4,11 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
+**Class** | Pointer to **string** | The database class. | [optional] [default to "rds-instance"]
+**MaxAcu** | Pointer to **float32** | aurora-serverless only: the capacity ceiling in ACUs, in steps of 0.5. | [optional] [default to 4]
 **Engine** | Pointer to **string** | Database engine type (MySQL 8.4, Postgres) | [optional] [default to "mysql"]
 **InstanceClass** | Pointer to **string** | Database instance class | [optional] [default to "db.t4g.micro"]
-**StorageGb** | Pointer to **int32** | Allocated storage in GiB | [optional] [default to 20]
+**StorageGb** | Pointer to **int32** | Allocated storage in GiB. Storage autoscaling is on, up to 1000. | [optional] [default to 20]
 **MultiAz** | Pointer to **bool** | Enable Multi-AZ deployment (higher availability and cost) | [optional] [default to false]
 
 ## Methods
@@ -27,6 +29,56 @@ will change when the set of required properties is changed
 NewCreateApplicationRequestDatabaseWithDefaults instantiates a new CreateApplicationRequestDatabase object
 This constructor will only assign default values to properties that have it defined,
 but it doesn't guarantee that properties required by API are set
+
+### GetClass
+
+`func (o *CreateApplicationRequestDatabase) GetClass() string`
+
+GetClass returns the Class field if non-nil, zero value otherwise.
+
+### GetClassOk
+
+`func (o *CreateApplicationRequestDatabase) GetClassOk() (*string, bool)`
+
+GetClassOk returns a tuple with the Class field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetClass
+
+`func (o *CreateApplicationRequestDatabase) SetClass(v string)`
+
+SetClass sets Class field to given value.
+
+### HasClass
+
+`func (o *CreateApplicationRequestDatabase) HasClass() bool`
+
+HasClass returns a boolean if a field has been set.
+
+### GetMaxAcu
+
+`func (o *CreateApplicationRequestDatabase) GetMaxAcu() float32`
+
+GetMaxAcu returns the MaxAcu field if non-nil, zero value otherwise.
+
+### GetMaxAcuOk
+
+`func (o *CreateApplicationRequestDatabase) GetMaxAcuOk() (*float32, bool)`
+
+GetMaxAcuOk returns a tuple with the MaxAcu field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetMaxAcu
+
+`func (o *CreateApplicationRequestDatabase) SetMaxAcu(v float32)`
+
+SetMaxAcu sets MaxAcu field to given value.
+
+### HasMaxAcu
+
+`func (o *CreateApplicationRequestDatabase) HasMaxAcu() bool`
+
+HasMaxAcu returns a boolean if a field has been set.
 
 ### GetEngine
 
