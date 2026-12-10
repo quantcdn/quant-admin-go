@@ -5,7 +5,7 @@
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **Type** | **string** | Input source type (api type not yet supported) | 
-**Items** | Pointer to **[]map[string]interface{}** | Static items (for type&#x3D;static) | [optional] 
+**Items** | Pointer to [**[]CreateOrchestrationRequestInputSourceItemsInner**](CreateOrchestrationRequestInputSourceItemsInner.md) | Static items (for type&#x3D;static) | [optional] 
 **TaskQuery** | Pointer to **map[string]interface{}** | Task query filters (for type&#x3D;task_query) | [optional] 
 **GeneratorPrompt** | Pointer to **string** | AI prompt (for type&#x3D;generator) | [optional] 
 
@@ -50,20 +50,20 @@ SetType sets Type field to given value.
 
 ### GetItems
 
-`func (o *CreateOrchestrationRequestInputSource) GetItems() []map[string]interface{}`
+`func (o *CreateOrchestrationRequestInputSource) GetItems() []CreateOrchestrationRequestInputSourceItemsInner`
 
 GetItems returns the Items field if non-nil, zero value otherwise.
 
 ### GetItemsOk
 
-`func (o *CreateOrchestrationRequestInputSource) GetItemsOk() (*[]map[string]interface{}, bool)`
+`func (o *CreateOrchestrationRequestInputSource) GetItemsOk() (*[]CreateOrchestrationRequestInputSourceItemsInner, bool)`
 
 GetItemsOk returns a tuple with the Items field if it's non-nil, zero value otherwise
 and a boolean to check if the value has been set.
 
 ### SetItems
 
-`func (o *CreateOrchestrationRequestInputSource) SetItems(v []map[string]interface{})`
+`func (o *CreateOrchestrationRequestInputSource) SetItems(v []CreateOrchestrationRequestInputSourceItemsInner)`
 
 SetItems sets Items field to given value.
 

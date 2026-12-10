@@ -18,6 +18,7 @@ Name | Type | Description | Notes
 **ReasoningEffort** | Pointer to **NullableString** | Reasoning effort (Anthropic effort). Must be one of the levels the model lists in capabilities.effortLevels. Unset uses the caller or model default. null clears it. | [optional] 
 **GuardrailPreset** | Pointer to **NullableString** | Guardrail preset name | [optional] 
 **McpServers** | Pointer to [**[]CreateAIAgentRequestMcpServersInner**](CreateAIAgentRequestMcpServersInner.md) | Registered MCP servers to attach. The agent gets the tools of each server in dashboard chat and in QuantCode. On update, an empty array removes every attachment. | [optional] 
+**ResponseFormat** | Pointer to [**CreateAIAgentRequestResponseFormat**](CreateAIAgentRequestResponseFormat.md) |  | [optional] 
 **FilterPolicies** | Pointer to **[]string** | Filter policy IDs to apply to this agent&#39;s inference requests | [optional] 
 
 ## Methods
@@ -408,6 +409,31 @@ SetMcpServers sets McpServers field to given value.
 `func (o *UpdateAIAgentRequest) HasMcpServers() bool`
 
 HasMcpServers returns a boolean if a field has been set.
+
+### GetResponseFormat
+
+`func (o *UpdateAIAgentRequest) GetResponseFormat() CreateAIAgentRequestResponseFormat`
+
+GetResponseFormat returns the ResponseFormat field if non-nil, zero value otherwise.
+
+### GetResponseFormatOk
+
+`func (o *UpdateAIAgentRequest) GetResponseFormatOk() (*CreateAIAgentRequestResponseFormat, bool)`
+
+GetResponseFormatOk returns a tuple with the ResponseFormat field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetResponseFormat
+
+`func (o *UpdateAIAgentRequest) SetResponseFormat(v CreateAIAgentRequestResponseFormat)`
+
+SetResponseFormat sets ResponseFormat field to given value.
+
+### HasResponseFormat
+
+`func (o *UpdateAIAgentRequest) HasResponseFormat() bool`
+
+HasResponseFormat returns a boolean if a field has been set.
 
 ### GetFilterPolicies
 

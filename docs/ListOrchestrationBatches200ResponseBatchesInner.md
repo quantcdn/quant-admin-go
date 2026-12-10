@@ -4,6 +4,7 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
+**Index** | Pointer to **int32** | Batch index; the value used for &#x60;startAfter&#x60;/&#x60;nextToken&#x60; | [optional] 
 **BatchId** | Pointer to **string** |  | [optional] 
 **OrchestrationId** | Pointer to **string** |  | [optional] 
 **Iteration** | Pointer to **int32** |  | [optional] 
@@ -14,6 +15,7 @@ Name | Type | Description | Notes
 **StartedAt** | Pointer to **time.Time** |  | [optional] 
 **CompletedAt** | Pointer to **time.Time** |  | [optional] 
 **Error** | Pointer to **NullableString** |  | [optional] 
+**Results** | Pointer to [**[]ListOrchestrationBatches200ResponseBatchesInnerResultsInner**](ListOrchestrationBatches200ResponseBatchesInnerResultsInner.md) | Per-item results | [optional] 
 
 ## Methods
 
@@ -33,6 +35,31 @@ will change when the set of required properties is changed
 NewListOrchestrationBatches200ResponseBatchesInnerWithDefaults instantiates a new ListOrchestrationBatches200ResponseBatchesInner object
 This constructor will only assign default values to properties that have it defined,
 but it doesn't guarantee that properties required by API are set
+
+### GetIndex
+
+`func (o *ListOrchestrationBatches200ResponseBatchesInner) GetIndex() int32`
+
+GetIndex returns the Index field if non-nil, zero value otherwise.
+
+### GetIndexOk
+
+`func (o *ListOrchestrationBatches200ResponseBatchesInner) GetIndexOk() (*int32, bool)`
+
+GetIndexOk returns a tuple with the Index field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetIndex
+
+`func (o *ListOrchestrationBatches200ResponseBatchesInner) SetIndex(v int32)`
+
+SetIndex sets Index field to given value.
+
+### HasIndex
+
+`func (o *ListOrchestrationBatches200ResponseBatchesInner) HasIndex() bool`
+
+HasIndex returns a boolean if a field has been set.
 
 ### GetBatchId
 
@@ -294,6 +321,31 @@ HasError returns a boolean if a field has been set.
 `func (o *ListOrchestrationBatches200ResponseBatchesInner) UnsetError()`
 
 UnsetError ensures that no value is present for Error, not even an explicit nil
+### GetResults
+
+`func (o *ListOrchestrationBatches200ResponseBatchesInner) GetResults() []ListOrchestrationBatches200ResponseBatchesInnerResultsInner`
+
+GetResults returns the Results field if non-nil, zero value otherwise.
+
+### GetResultsOk
+
+`func (o *ListOrchestrationBatches200ResponseBatchesInner) GetResultsOk() (*[]ListOrchestrationBatches200ResponseBatchesInnerResultsInner, bool)`
+
+GetResultsOk returns a tuple with the Results field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetResults
+
+`func (o *ListOrchestrationBatches200ResponseBatchesInner) SetResults(v []ListOrchestrationBatches200ResponseBatchesInnerResultsInner)`
+
+SetResults sets Results field to given value.
+
+### HasResults
+
+`func (o *ListOrchestrationBatches200ResponseBatchesInner) HasResults() bool`
+
+HasResults returns a boolean if a field has been set.
+
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

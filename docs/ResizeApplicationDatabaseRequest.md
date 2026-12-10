@@ -7,7 +7,10 @@ Name | Type | Description | Notes
 **InstanceClass** | Pointer to **string** |  | [optional] 
 **StorageGb** | Pointer to **int32** | Grows only, by at least 10 %. | [optional] 
 **MultiAz** | Pointer to **bool** |  | [optional] 
-**ApplyImmediately** | Pointer to **bool** | false: in the next maintenance window. | [optional] [default to true]
+**ApplyImmediately** | Pointer to **bool** | false: in the next maintenance window. Ignored for aurora-serverless (always now). | [optional] [default to true]
+**MinAcu** | Pointer to **float32** | aurora-serverless only. Steps of 0.5; 0 lets the cluster pause. | [optional] 
+**MaxAcu** | Pointer to **float32** | aurora-serverless only. Steps of 0.5. | [optional] 
+**SecondsUntilAutoPause** | Pointer to **int32** | aurora-serverless only: idle time before a 0-ACU cluster pauses. | [optional] 
 
 ## Methods
 
@@ -127,6 +130,81 @@ SetApplyImmediately sets ApplyImmediately field to given value.
 `func (o *ResizeApplicationDatabaseRequest) HasApplyImmediately() bool`
 
 HasApplyImmediately returns a boolean if a field has been set.
+
+### GetMinAcu
+
+`func (o *ResizeApplicationDatabaseRequest) GetMinAcu() float32`
+
+GetMinAcu returns the MinAcu field if non-nil, zero value otherwise.
+
+### GetMinAcuOk
+
+`func (o *ResizeApplicationDatabaseRequest) GetMinAcuOk() (*float32, bool)`
+
+GetMinAcuOk returns a tuple with the MinAcu field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetMinAcu
+
+`func (o *ResizeApplicationDatabaseRequest) SetMinAcu(v float32)`
+
+SetMinAcu sets MinAcu field to given value.
+
+### HasMinAcu
+
+`func (o *ResizeApplicationDatabaseRequest) HasMinAcu() bool`
+
+HasMinAcu returns a boolean if a field has been set.
+
+### GetMaxAcu
+
+`func (o *ResizeApplicationDatabaseRequest) GetMaxAcu() float32`
+
+GetMaxAcu returns the MaxAcu field if non-nil, zero value otherwise.
+
+### GetMaxAcuOk
+
+`func (o *ResizeApplicationDatabaseRequest) GetMaxAcuOk() (*float32, bool)`
+
+GetMaxAcuOk returns a tuple with the MaxAcu field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetMaxAcu
+
+`func (o *ResizeApplicationDatabaseRequest) SetMaxAcu(v float32)`
+
+SetMaxAcu sets MaxAcu field to given value.
+
+### HasMaxAcu
+
+`func (o *ResizeApplicationDatabaseRequest) HasMaxAcu() bool`
+
+HasMaxAcu returns a boolean if a field has been set.
+
+### GetSecondsUntilAutoPause
+
+`func (o *ResizeApplicationDatabaseRequest) GetSecondsUntilAutoPause() int32`
+
+GetSecondsUntilAutoPause returns the SecondsUntilAutoPause field if non-nil, zero value otherwise.
+
+### GetSecondsUntilAutoPauseOk
+
+`func (o *ResizeApplicationDatabaseRequest) GetSecondsUntilAutoPauseOk() (*int32, bool)`
+
+GetSecondsUntilAutoPauseOk returns a tuple with the SecondsUntilAutoPause field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetSecondsUntilAutoPause
+
+`func (o *ResizeApplicationDatabaseRequest) SetSecondsUntilAutoPause(v int32)`
+
+SetSecondsUntilAutoPause sets SecondsUntilAutoPause field to given value.
+
+### HasSecondsUntilAutoPause
+
+`func (o *ResizeApplicationDatabaseRequest) HasSecondsUntilAutoPause() bool`
+
+HasSecondsUntilAutoPause returns a boolean if a field has been set.
 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)

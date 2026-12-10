@@ -9,6 +9,10 @@ Name | Type | Description | Notes
 **Status** | Pointer to **string** | Poll this for a database being added. | [optional] 
 **StatusMessage** | Pointer to **string** | Why a database failed. | [optional] 
 **Engine** | Pointer to **string** |  | [optional] 
+**Class** | Pointer to **string** | Present for an Aurora Serverless cluster only. Absent: an RDS instance. A serverless database has minAcu, maxAcu and secondsUntilAutoPause and no instanceClass, storageGb, multiAz or pendingModifications; rdsStatus is the cluster status. | [optional] 
+**MinAcu** | Pointer to **float32** | aurora-serverless only. | [optional] 
+**MaxAcu** | Pointer to **float32** | aurora-serverless only. | [optional] 
+**SecondsUntilAutoPause** | Pointer to **int32** | aurora-serverless only. | [optional] 
 **RdsStatus** | Pointer to **string** | The live instance status. Absent when it could not be read. | [optional] 
 **Endpoint** | Pointer to **string** |  | [optional] 
 **Port** | Pointer to **int32** |  | [optional] 
@@ -166,6 +170,106 @@ SetEngine sets Engine field to given value.
 `func (o *ApplicationDatabaseInstance) HasEngine() bool`
 
 HasEngine returns a boolean if a field has been set.
+
+### GetClass
+
+`func (o *ApplicationDatabaseInstance) GetClass() string`
+
+GetClass returns the Class field if non-nil, zero value otherwise.
+
+### GetClassOk
+
+`func (o *ApplicationDatabaseInstance) GetClassOk() (*string, bool)`
+
+GetClassOk returns a tuple with the Class field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetClass
+
+`func (o *ApplicationDatabaseInstance) SetClass(v string)`
+
+SetClass sets Class field to given value.
+
+### HasClass
+
+`func (o *ApplicationDatabaseInstance) HasClass() bool`
+
+HasClass returns a boolean if a field has been set.
+
+### GetMinAcu
+
+`func (o *ApplicationDatabaseInstance) GetMinAcu() float32`
+
+GetMinAcu returns the MinAcu field if non-nil, zero value otherwise.
+
+### GetMinAcuOk
+
+`func (o *ApplicationDatabaseInstance) GetMinAcuOk() (*float32, bool)`
+
+GetMinAcuOk returns a tuple with the MinAcu field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetMinAcu
+
+`func (o *ApplicationDatabaseInstance) SetMinAcu(v float32)`
+
+SetMinAcu sets MinAcu field to given value.
+
+### HasMinAcu
+
+`func (o *ApplicationDatabaseInstance) HasMinAcu() bool`
+
+HasMinAcu returns a boolean if a field has been set.
+
+### GetMaxAcu
+
+`func (o *ApplicationDatabaseInstance) GetMaxAcu() float32`
+
+GetMaxAcu returns the MaxAcu field if non-nil, zero value otherwise.
+
+### GetMaxAcuOk
+
+`func (o *ApplicationDatabaseInstance) GetMaxAcuOk() (*float32, bool)`
+
+GetMaxAcuOk returns a tuple with the MaxAcu field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetMaxAcu
+
+`func (o *ApplicationDatabaseInstance) SetMaxAcu(v float32)`
+
+SetMaxAcu sets MaxAcu field to given value.
+
+### HasMaxAcu
+
+`func (o *ApplicationDatabaseInstance) HasMaxAcu() bool`
+
+HasMaxAcu returns a boolean if a field has been set.
+
+### GetSecondsUntilAutoPause
+
+`func (o *ApplicationDatabaseInstance) GetSecondsUntilAutoPause() int32`
+
+GetSecondsUntilAutoPause returns the SecondsUntilAutoPause field if non-nil, zero value otherwise.
+
+### GetSecondsUntilAutoPauseOk
+
+`func (o *ApplicationDatabaseInstance) GetSecondsUntilAutoPauseOk() (*int32, bool)`
+
+GetSecondsUntilAutoPauseOk returns a tuple with the SecondsUntilAutoPause field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetSecondsUntilAutoPause
+
+`func (o *ApplicationDatabaseInstance) SetSecondsUntilAutoPause(v int32)`
+
+SetSecondsUntilAutoPause sets SecondsUntilAutoPause field to given value.
+
+### HasSecondsUntilAutoPause
+
+`func (o *ApplicationDatabaseInstance) HasSecondsUntilAutoPause() bool`
+
+HasSecondsUntilAutoPause returns a boolean if a field has been set.
 
 ### GetRdsStatus
 

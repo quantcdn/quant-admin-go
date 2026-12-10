@@ -13,6 +13,7 @@ Name | Type | Description | Notes
 **BatchSize** | Pointer to **int32** | Items per batch | [optional] [default to 10]
 **Concurrency** | Pointer to **int32** | Concurrent items within a batch | [optional] [default to 1]
 **StopCondition** | Pointer to [**CreateOrchestrationRequestStopCondition**](CreateOrchestrationRequestStopCondition.md) |  | [optional] 
+**RetryPolicy** | Pointer to [**CreateOrchestrationRequestRetryPolicy**](CreateOrchestrationRequestRetryPolicy.md) |  | [optional] 
 **AssignedSkills** | Pointer to **[]string** | Skill IDs to assign | [optional] 
 **Context** | Pointer to **map[string]interface{}** | Optional context merged into each item before processing (e.g. shared credentials or endpoints) | [optional] 
 **AutoStart** | Pointer to **bool** | Whether to start immediately | [optional] [default to true]
@@ -290,6 +291,31 @@ SetStopCondition sets StopCondition field to given value.
 `func (o *CreateOrchestrationRequest) HasStopCondition() bool`
 
 HasStopCondition returns a boolean if a field has been set.
+
+### GetRetryPolicy
+
+`func (o *CreateOrchestrationRequest) GetRetryPolicy() CreateOrchestrationRequestRetryPolicy`
+
+GetRetryPolicy returns the RetryPolicy field if non-nil, zero value otherwise.
+
+### GetRetryPolicyOk
+
+`func (o *CreateOrchestrationRequest) GetRetryPolicyOk() (*CreateOrchestrationRequestRetryPolicy, bool)`
+
+GetRetryPolicyOk returns a tuple with the RetryPolicy field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetRetryPolicy
+
+`func (o *CreateOrchestrationRequest) SetRetryPolicy(v CreateOrchestrationRequestRetryPolicy)`
+
+SetRetryPolicy sets RetryPolicy field to given value.
+
+### HasRetryPolicy
+
+`func (o *CreateOrchestrationRequest) HasRetryPolicy() bool`
+
+HasRetryPolicy returns a boolean if a field has been set.
 
 ### GetAssignedSkills
 
