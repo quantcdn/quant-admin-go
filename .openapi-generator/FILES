@@ -114,6 +114,7 @@ docs/ApplicationDatabaseInstanceEnvironmentCredentialsSecretsInner.md
 docs/ApplicationDatabaseInstancePendingModifications.md
 docs/ApplicationDatabases.md
 docs/ApplicationDeploymentInformationInner.md
+docs/ApplicationEnvironmentsInner.md
 docs/ApplicationFilesystem.md
 docs/ApplicationImageReference.md
 docs/ApplicationMetadataResponse.md
@@ -785,6 +786,7 @@ model_application_database_instance_environment_credentials_secrets_inner.go
 model_application_database_instance_pending_modifications.go
 model_application_databases.go
 model_application_deployment_information_inner.go
+model_application_environments_inner.go
 model_application_filesystem.go
 model_application_image_reference.go
 model_application_metadata_response.go

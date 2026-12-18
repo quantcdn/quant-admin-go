@@ -10,7 +10,7 @@ info:
     - **KV per project.** Some KV operations also have a limit per project, shared by every token: kv-admin 10 requests per minute (index create, delete and resume; upgrade; export create and resume; ledger declare, raise and drop), kv-erase 30 (ledger subject preview and shred), kv-verify 6 (ledger verify).
     - **Responses.** Over a limit the answer is 429 with a Retry-After header (seconds). KV routes answer the V2KvError body with code RATE_LIMITED and retryable true; other routes answer {"message": "Too Many Attempts."}. Rate-limited routes send RateLimit-Limit, RateLimit-Remaining and RateLimit-Reset (IETF draft; Reset is seconds until the window resets) and X-RateLimit-Limit and X-RateLimit-Remaining on the responses of requests that reach a limiter, and X-RateLimit-Reset (Unix time) on a 429. A request refused before a limiter runs (for example a 401, 403 or 404 from an earlier check) can come back without these headers. When two limits apply, the headers describe the one with fewer requests left. Wait Retry-After seconds, then send the request again.
   title: QuantCDN API
-  version: 4.41.0
+  version: 4.41.1
 servers:
 - description: QuantCDN Public Cloud
   url: https://dashboard.quantcdn.io
@@ -27601,6 +27601,9 @@ components:
           - db.t4g.large
           - db.t4g.xlarge
           - db.t4g.2xlarge
+          - db.m7g.large
+          - db.m7g.xlarge
+          - db.m7g.2xlarge
           example: db.t4g.small
           type: string
         storageGb:
@@ -28031,6 +28034,9 @@ components:
           - db.t4g.large
           - db.t4g.xlarge
           - db.t4g.2xlarge
+          - db.m7g.large
+          - db.m7g.xlarge
+          - db.m7g.2xlarge
           type: string
         storageGb:
           description: "Grows only, by at least 10 %."
@@ -28765,42 +28771,44 @@ components:
       description: Extractor evaluation results keyed by configured keys
       type: object
     Application:
+      description: "An application. The fields depend on the route: the list returns\
+        \ appName, organisation, metadata and environments; the single read returns\
+        \ the state of the production environment; create returns the create result."
       example:
-        cache:
-          cacheEndpoint: cacheEndpoint
-          cacheIdentifier: cacheIdentifier
-          dataStorageMaxGb: 0
+        spotConfiguration:
+          strategy: spot-only
         metadata:
           team: web
           cost_centre: "1234"
-        appName: appName
-        metadataAvailable: true
-        deploymentInformation:
-        - createdAt: 2000-01-23T04:56:07.000+00:00
-          taskDefinitionArn: taskDefinitionArn
-          deploymentId: deploymentId
-          imageTag: imageTag
+        environments:
+        - currentStep: currentStep
+          deploymentStatus: deploymentStatus
+          envName: envName
+          creationStatus: creating
+          desiredCount: 6
+          runningCount: 8
+          errorMessage: errorMessage
           status: status
-        - createdAt: 2000-01-23T04:56:07.000+00:00
-          taskDefinitionArn: taskDefinitionArn
-          deploymentId: deploymentId
-          imageTag: imageTag
+        - currentStep: currentStep
+          deploymentStatus: deploymentStatus
+          envName: envName
+          creationStatus: creating
+          desiredCount: 6
+          runningCount: 8
+          errorMessage: errorMessage
           status: status
+        creationStatus: creating
         environmentNames:
         - environmentNames
         - environmentNames
-        desiredCount: 7
+        desiredCount: 9
         organisation: organisation
-        maxCapacity: 6
-        imageReference:
-          identifier: identifier
-          type: internal
-        filesystem:
-          mountPath: mountPath
-          filesystemId: filesystemId
         containerNames:
         - containerNames
         - containerNames
+        completedSteps:
+        - completedSteps
+        - completedSteps
         database:
           rdsInstanceEngine: mysql
           rdsInstanceIdentifier: rdsInstanceIdentifier
@@ -28939,8 +28947,51 @@ components:
           enableCrossAppNetworking: false
           architecture: architecture
           enableCrossEnvNetworking: false
-        runningCount: 1
-        minCapacity: 1
+        deploymentStatus: COMPLETED
+        runningCount: 9
+        minCapacity: 4
+        cache:
+          cacheEndpoint: cacheEndpoint
+          cacheIdentifier: cacheIdentifier
+          dataStorageMaxGb: 0
+        appName: appName
+        metadataAvailable: true
+        deploymentInformation:
+        - createdAt: 2000-01-23T04:56:07.000+00:00
+          taskDefinitionArn: taskDefinitionArn
+          rolloutStateReason: rolloutStateReason
+          rolloutState: rolloutState
+          pendingCount: 6
+          deploymentId: deploymentId
+          desiredCount: 1
+          runningCount: 7
+          failedTasks: 1
+          imageTag: imageTag
+          updatedAt: 2000-01-23T04:56:07.000+00:00
+          status: status
+        - createdAt: 2000-01-23T04:56:07.000+00:00
+          taskDefinitionArn: taskDefinitionArn
+          rolloutStateReason: rolloutStateReason
+          rolloutState: rolloutState
+          pendingCount: 6
+          deploymentId: deploymentId
+          desiredCount: 1
+          runningCount: 7
+          failedTasks: 1
+          imageTag: imageTag
+          updatedAt: 2000-01-23T04:56:07.000+00:00
+          status: status
+        errorMessage: errorMessage
+        maxCapacity: 5
+        imageReference:
+          identifier: identifier
+          type: internal
+        filesystem:
+          mountPath: mountPath
+          filesystemId: filesystemId
+        currentStep: currentStep
+        databaseEndpoint: databaseEndpoint
+        filesystemId: filesystemId
         status: status
       properties:
         appName:
@@ -28951,8 +29002,20 @@ components:
           type: string
         database:
           $ref: '#/components/schemas/Application_database'
+        databaseEndpoint:
+          description: "Single read: the endpoint address of the active database instance.\
+            \ Absent when the application has no database."
+          nullable: true
+          readOnly: true
+          type: string
         filesystem:
           $ref: '#/components/schemas/Application_filesystem'
+        filesystemId:
+          description: "Single read: the shared filesystem ID. Absent or null when\
+            \ the application has no filesystem."
+          nullable: true
+          readOnly: true
+          type: string
         cache:
           $ref: '#/components/schemas/Application_cache'
         composeDefinition:
@@ -28975,12 +29038,52 @@ components:
           readOnly: true
           type: boolean
         status:
-          description: Application status
+          description: "Single read: the status of the production service (for example\
+            \ ACTIVE), or CREATING or FAILED while the application is created."
+          nullable: true
+          readOnly: true
+          type: string
+        deploymentStatus:
+          description: "Single read: the state of the latest production deployment."
+          enum:
+          - COMPLETED
+          - IN_PROGRESS
+          - FAILED
+          nullable: true
+          readOnly: true
+          type: string
+        creationStatus:
+          description: "Single read: present while the application is created, and\
+            \ after a failed create."
+          enum:
+          - creating
+          - completed
+          - failed
+          nullable: true
+          readOnly: true
+          type: string
+        currentStep:
+          description: "Single read: the create step in progress, while creationStatus\
+            \ is creating."
+          nullable: true
+          readOnly: true
+          type: string
+        completedSteps:
+          description: "Single read: the create steps that are complete."
+          items:
+            type: string
+          nullable: true
+          readOnly: true
+          type: array
+        errorMessage:
+          description: "Single read: why the create failed, when creationStatus is\
+            \ failed."
           nullable: true
           readOnly: true
           type: string
         deploymentInformation:
-          description: Deployment history
+          description: "Single read: the deployments of the production service, newest\
+            \ first"
           items:
             $ref: '#/components/schemas/Application_deploymentInformation_inner'
           nullable: true
@@ -28988,6 +29091,8 @@ components:
           type: array
         imageReference:
           $ref: '#/components/schemas/Application_imageReference'
+        spotConfiguration:
+          $ref: '#/components/schemas/SpotConfiguration'
         containerNames:
           description: List of container names
           items:
@@ -28996,25 +29101,38 @@ components:
           readOnly: true
           type: array
         minCapacity:
-          description: Minimum task count for auto-scaling
+          deprecated: true
+          description: "Deprecated: the API does not return this value here. Read\
+            \ minCapacity on the environment."
           nullable: true
           type: integer
         maxCapacity:
-          description: Maximum task count for auto-scaling
+          deprecated: true
+          description: "Deprecated: the API does not return this value here. Read\
+            \ maxCapacity on the environment."
           nullable: true
           type: integer
         desiredCount:
-          description: Desired task count
+          description: "Single read: desired task count of the production service"
           nullable: true
           type: integer
         runningCount:
-          description: Currently running task count
+          description: "Single read: running task count of the production service"
           nullable: true
           type: integer
         environmentNames:
-          description: List of environment names (read-only)
+          deprecated: true
+          description: "Deprecated: the API does not return this list. Read environments\
+            \ on the list response."
           items:
             type: string
+          nullable: true
+          readOnly: true
+          type: array
+        environments:
+          description: "List response: a summary of each environment"
+          items:
+            $ref: '#/components/schemas/Application_environments_inner'
           nullable: true
           readOnly: true
           type: array
@@ -36527,6 +36645,8 @@ components:
       allOf:
       - $ref: '#/components/schemas/V2Rule'
       - properties:
+          schedule:
+            $ref: '#/components/schemas/V2RuleSchedule'
           rule_id:
             description: Rule ID
             type: string
@@ -36754,6 +36874,8 @@ components:
       allOf:
       - $ref: '#/components/schemas/V2Rule'
       - properties:
+          schedule:
+            $ref: '#/components/schemas/V2RuleSchedule'
           action_config:
             $ref: '#/components/schemas/V2RuleRedirectAction'
         type: object
@@ -36873,6 +36995,8 @@ components:
       allOf:
       - $ref: '#/components/schemas/V2Rule'
       - properties:
+          schedule:
+            $ref: '#/components/schemas/V2RuleSchedule'
           action_config:
             $ref: '#/components/schemas/V2RuleCustomResponseAction'
         type: object
@@ -36986,6 +37110,8 @@ components:
       allOf:
       - $ref: '#/components/schemas/V2Rule'
       - properties:
+          schedule:
+            $ref: '#/components/schemas/V2RuleSchedule'
           action_config:
             $ref: '#/components/schemas/V2RuleContentFilterAction'
         required:
@@ -37996,6 +38122,8 @@ components:
       allOf:
       - $ref: '#/components/schemas/V2Rule'
       - properties:
+          schedule:
+            $ref: '#/components/schemas/V2RuleSchedule'
           action_config:
             $ref: '#/components/schemas/V2RuleServeStaticAction'
         required:
@@ -38099,6 +38227,8 @@ components:
       allOf:
       - $ref: '#/components/schemas/V2RuleRequest'
       - properties:
+          schedule:
+            $ref: '#/components/schemas/V2RuleSchedule'
           static_file_path:
             description: Path to the static file to serve
             example: /index.html
@@ -38221,6 +38351,8 @@ components:
       allOf:
       - $ref: '#/components/schemas/V2Rule'
       - properties:
+          schedule:
+            $ref: '#/components/schemas/V2RuleSchedule'
           action_config:
             $ref: '#/components/schemas/V2RuleErrorPageAction'
         required:
@@ -38326,6 +38458,8 @@ components:
       allOf:
       - $ref: '#/components/schemas/V2RuleRequest'
       - properties:
+          schedule:
+            $ref: '#/components/schemas/V2RuleSchedule'
           error_page_path:
             description: Published path of the page to serve as the error page
             example: /fr/_quant404
@@ -38454,6 +38588,8 @@ components:
       allOf:
       - $ref: '#/components/schemas/V2Rule'
       - properties:
+          schedule:
+            $ref: '#/components/schemas/V2RuleSchedule'
           action_config:
             $ref: '#/components/schemas/V2RuleHeaderAction'
         required:
@@ -38559,6 +38695,8 @@ components:
       allOf:
       - $ref: '#/components/schemas/V2RuleRequest'
       - properties:
+          schedule:
+            $ref: '#/components/schemas/V2RuleSchedule'
           headers:
             additionalProperties:
               type: string
@@ -38677,6 +38815,8 @@ components:
       allOf:
       - $ref: '#/components/schemas/V2Rule'
       - properties:
+          schedule:
+            $ref: '#/components/schemas/V2RuleSchedule'
           action_config:
             $ref: '#/components/schemas/V2RuleFunctionAction'
         required:
@@ -39082,6 +39222,8 @@ components:
       allOf:
       - $ref: '#/components/schemas/V2Rule'
       - properties:
+          schedule:
+            $ref: '#/components/schemas/V2RuleSchedule'
           action_config:
             $ref: '#/components/schemas/V2RuleAuthFunctionAction'
         required:
@@ -39507,6 +39649,8 @@ components:
       allOf:
       - $ref: '#/components/schemas/V2Rule'
       - properties:
+          schedule:
+            $ref: '#/components/schemas/V2RuleSchedule'
           action_config:
             $ref: '#/components/schemas/V2RuleBotChallengeAction'
         required:
@@ -39618,6 +39762,8 @@ components:
       allOf:
       - $ref: '#/components/schemas/V2RuleRequest'
       - properties:
+          schedule:
+            $ref: '#/components/schemas/V2RuleSchedule'
           robot_challenge_type:
             description: Challenge type (invisible or checkbox)
             example: invisible
@@ -39756,6 +39902,8 @@ components:
       allOf:
       - $ref: '#/components/schemas/V2Rule'
       - properties:
+          schedule:
+            $ref: '#/components/schemas/V2RuleSchedule'
           action_config:
             $ref: '#/components/schemas/V2RuleAuthAction'
         required:
@@ -39860,6 +40008,8 @@ components:
       allOf:
       - $ref: '#/components/schemas/V2RuleRequest'
       - properties:
+          schedule:
+            $ref: '#/components/schemas/V2RuleSchedule'
           auth_user:
             description: Authentication username
             example: admin
@@ -49942,7 +50092,8 @@ components:
           type: string
         instanceClass:
           default: db.t4g.micro
-          description: Database instance class
+          description: "Database instance class. Burstable db.t4g.micro to db.t4g.2xlarge,\
+            \ or dedicated-CPU db.m7g.large, db.m7g.xlarge, db.m7g.2xlarge."
           example: db.t4g.micro
           type: string
         storageGb:
@@ -50098,7 +50249,9 @@ components:
           type: string
       type: object
     Application_database:
-      description: Database configuration
+      deprecated: true
+      description: "Deprecated: the API does not return this object. Read the database\
+        \ with GET /applications/{application}/database, or databaseEndpoint here."
       example:
         rdsInstanceEngine: mysql
         rdsInstanceIdentifier: rdsInstanceIdentifier
@@ -50123,7 +50276,9 @@ components:
           type: string
       type: object
     Application_filesystem:
-      description: Filesystem configuration
+      deprecated: true
+      description: "Deprecated: the API does not return this object. Read filesystemId\
+        \ instead."
       example:
         mountPath: mountPath
         filesystemId: filesystemId
@@ -50161,25 +50316,64 @@ components:
       example:
         createdAt: 2000-01-23T04:56:07.000+00:00
         taskDefinitionArn: taskDefinitionArn
+        rolloutStateReason: rolloutStateReason
+        rolloutState: rolloutState
+        pendingCount: 6
         deploymentId: deploymentId
+        desiredCount: 1
+        runningCount: 7
+        failedTasks: 1
         imageTag: imageTag
+        updatedAt: 2000-01-23T04:56:07.000+00:00
         status: status
       properties:
         deploymentId:
-          description: Deployment identifier
+          deprecated: true
+          description: "Deprecated: not returned"
           type: string
         taskDefinitionArn:
-          description: Task definition ARN used
+          deprecated: true
+          description: "Deprecated: not returned"
           type: string
         createdAt:
           description: Deployment creation timestamp
           format: date-time
           type: string
-        status:
-          description: Deployment status
+        updatedAt:
+          description: Last change to the deployment
+          format: date-time
+          nullable: true
           type: string
+        status:
+          description: "Deployment status: PRIMARY, ACTIVE or INACTIVE"
+          type: string
+        rolloutState:
+          description: "IN_PROGRESS, COMPLETED or FAILED"
+          nullable: true
+          type: string
+        rolloutStateReason:
+          description: Why the rollout is in its state
+          nullable: true
+          type: string
+        desiredCount:
+          description: Tasks the deployment wants
+          nullable: true
+          type: integer
+        pendingCount:
+          description: Tasks that are starting
+          nullable: true
+          type: integer
+        runningCount:
+          description: Tasks that run
+          nullable: true
+          type: integer
+        failedTasks:
+          description: Tasks that failed to start
+          nullable: true
+          type: integer
         imageTag:
-          description: Image tag deployed
+          deprecated: true
+          description: "Deprecated: not returned"
           type: string
       type: object
     Application_imageReference:
@@ -50199,6 +50393,55 @@ components:
           description: Image identifier
           type: string
       readOnly: true
+      type: object
+    Application_environments_inner:
+      example:
+        currentStep: currentStep
+        deploymentStatus: deploymentStatus
+        envName: envName
+        creationStatus: creating
+        desiredCount: 6
+        runningCount: 8
+        errorMessage: errorMessage
+        status: status
+      properties:
+        envName:
+          description: Environment name
+          type: string
+        status:
+          description: "Service status, or CREATING or FAILED while the environment\
+            \ is created"
+          nullable: true
+          type: string
+        deploymentStatus:
+          description: "COMPLETED, IN_PROGRESS, FAILED or CREATING"
+          nullable: true
+          type: string
+        desiredCount:
+          description: Desired task count
+          nullable: true
+          type: integer
+        runningCount:
+          description: Running task count
+          nullable: true
+          type: integer
+        creationStatus:
+          description: "Present while the environment is created, and after a failed\
+            \ create"
+          enum:
+          - creating
+          - completed
+          - failed
+          nullable: true
+          type: string
+        currentStep:
+          description: The create step in progress
+          nullable: true
+          type: string
+        errorMessage:
+          description: Why the create failed
+          nullable: true
+          type: string
       type: object
     Container_imageReference:
       example:
