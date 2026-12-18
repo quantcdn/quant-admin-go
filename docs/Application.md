@@ -7,20 +7,29 @@ Name | Type | Description | Notes
 **AppName** | **string** | Application name | 
 **Organisation** | **string** | Organisation machine name | 
 **Database** | Pointer to [**NullableApplicationDatabase**](ApplicationDatabase.md) |  | [optional] 
+**DatabaseEndpoint** | Pointer to **NullableString** | Single read: the endpoint address of the active database instance. Absent when the application has no database. | [optional] [readonly] 
 **Filesystem** | Pointer to [**NullableApplicationFilesystem**](ApplicationFilesystem.md) |  | [optional] 
+**FilesystemId** | Pointer to **NullableString** | Single read: the shared filesystem ID. Absent or null when the application has no filesystem. | [optional] [readonly] 
 **Cache** | Pointer to [**NullableApplicationCache**](ApplicationCache.md) |  | [optional] 
 **ComposeDefinition** | Pointer to [**Compose**](Compose.md) |  | [optional] 
 **Metadata** | Pointer to **map[string]string** | Free-form key/value metadata. Maximum 50 pairs. Keys are 1-128 characters, values 0-256 characters. Letters, digits, space and + - &#x3D; . _ : / @ only. Keys starting with &#39;quant:&#39; are reserved. | [optional] 
 **MetadataAvailable** | Pointer to **bool** | Present on the detail response; false when metadata could not be read | [optional] [readonly] 
-**Status** | Pointer to **NullableString** | Application status | [optional] [readonly] 
-**DeploymentInformation** | Pointer to [**[]ApplicationDeploymentInformationInner**](ApplicationDeploymentInformationInner.md) | Deployment history | [optional] [readonly] 
+**Status** | Pointer to **NullableString** | Single read: the status of the production service (for example ACTIVE), or CREATING or FAILED while the application is created. | [optional] [readonly] 
+**DeploymentStatus** | Pointer to **NullableString** | Single read: the state of the latest production deployment. | [optional] [readonly] 
+**CreationStatus** | Pointer to **NullableString** | Single read: present while the application is created, and after a failed create. | [optional] [readonly] 
+**CurrentStep** | Pointer to **NullableString** | Single read: the create step in progress, while creationStatus is creating. | [optional] [readonly] 
+**CompletedSteps** | Pointer to **[]string** | Single read: the create steps that are complete. | [optional] [readonly] 
+**ErrorMessage** | Pointer to **NullableString** | Single read: why the create failed, when creationStatus is failed. | [optional] [readonly] 
+**DeploymentInformation** | Pointer to [**[]ApplicationDeploymentInformationInner**](ApplicationDeploymentInformationInner.md) | Single read: the deployments of the production service, newest first | [optional] [readonly] 
 **ImageReference** | Pointer to [**NullableApplicationImageReference**](ApplicationImageReference.md) |  | [optional] 
+**SpotConfiguration** | Pointer to [**NullableSpotConfiguration**](SpotConfiguration.md) |  | [optional] 
 **ContainerNames** | Pointer to **[]string** | List of container names | [optional] [readonly] 
-**MinCapacity** | Pointer to **NullableInt32** | Minimum task count for auto-scaling | [optional] 
-**MaxCapacity** | Pointer to **NullableInt32** | Maximum task count for auto-scaling | [optional] 
-**DesiredCount** | Pointer to **NullableInt32** | Desired task count | [optional] 
-**RunningCount** | Pointer to **NullableInt32** | Currently running task count | [optional] 
-**EnvironmentNames** | Pointer to **[]string** | List of environment names (read-only) | [optional] [readonly] 
+**MinCapacity** | Pointer to **NullableInt32** | Deprecated: the API does not return this value here. Read minCapacity on the environment. | [optional] 
+**MaxCapacity** | Pointer to **NullableInt32** | Deprecated: the API does not return this value here. Read maxCapacity on the environment. | [optional] 
+**DesiredCount** | Pointer to **NullableInt32** | Single read: desired task count of the production service | [optional] 
+**RunningCount** | Pointer to **NullableInt32** | Single read: running task count of the production service | [optional] 
+**EnvironmentNames** | Pointer to **[]string** | Deprecated: the API does not return this list. Read environments on the list response. | [optional] [readonly] 
+**Environments** | Pointer to [**[]ApplicationEnvironmentsInner**](ApplicationEnvironmentsInner.md) | List response: a summary of each environment | [optional] [readonly] 
 
 ## Methods
 
@@ -116,6 +125,41 @@ HasDatabase returns a boolean if a field has been set.
 `func (o *Application) UnsetDatabase()`
 
 UnsetDatabase ensures that no value is present for Database, not even an explicit nil
+### GetDatabaseEndpoint
+
+`func (o *Application) GetDatabaseEndpoint() string`
+
+GetDatabaseEndpoint returns the DatabaseEndpoint field if non-nil, zero value otherwise.
+
+### GetDatabaseEndpointOk
+
+`func (o *Application) GetDatabaseEndpointOk() (*string, bool)`
+
+GetDatabaseEndpointOk returns a tuple with the DatabaseEndpoint field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetDatabaseEndpoint
+
+`func (o *Application) SetDatabaseEndpoint(v string)`
+
+SetDatabaseEndpoint sets DatabaseEndpoint field to given value.
+
+### HasDatabaseEndpoint
+
+`func (o *Application) HasDatabaseEndpoint() bool`
+
+HasDatabaseEndpoint returns a boolean if a field has been set.
+
+### SetDatabaseEndpointNil
+
+`func (o *Application) SetDatabaseEndpointNil(b bool)`
+
+ SetDatabaseEndpointNil sets the value for DatabaseEndpoint to be an explicit nil
+
+### UnsetDatabaseEndpoint
+`func (o *Application) UnsetDatabaseEndpoint()`
+
+UnsetDatabaseEndpoint ensures that no value is present for DatabaseEndpoint, not even an explicit nil
 ### GetFilesystem
 
 `func (o *Application) GetFilesystem() ApplicationFilesystem`
@@ -151,6 +195,41 @@ HasFilesystem returns a boolean if a field has been set.
 `func (o *Application) UnsetFilesystem()`
 
 UnsetFilesystem ensures that no value is present for Filesystem, not even an explicit nil
+### GetFilesystemId
+
+`func (o *Application) GetFilesystemId() string`
+
+GetFilesystemId returns the FilesystemId field if non-nil, zero value otherwise.
+
+### GetFilesystemIdOk
+
+`func (o *Application) GetFilesystemIdOk() (*string, bool)`
+
+GetFilesystemIdOk returns a tuple with the FilesystemId field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetFilesystemId
+
+`func (o *Application) SetFilesystemId(v string)`
+
+SetFilesystemId sets FilesystemId field to given value.
+
+### HasFilesystemId
+
+`func (o *Application) HasFilesystemId() bool`
+
+HasFilesystemId returns a boolean if a field has been set.
+
+### SetFilesystemIdNil
+
+`func (o *Application) SetFilesystemIdNil(b bool)`
+
+ SetFilesystemIdNil sets the value for FilesystemId to be an explicit nil
+
+### UnsetFilesystemId
+`func (o *Application) UnsetFilesystemId()`
+
+UnsetFilesystemId ensures that no value is present for FilesystemId, not even an explicit nil
 ### GetCache
 
 `func (o *Application) GetCache() ApplicationCache`
@@ -296,6 +375,181 @@ HasStatus returns a boolean if a field has been set.
 `func (o *Application) UnsetStatus()`
 
 UnsetStatus ensures that no value is present for Status, not even an explicit nil
+### GetDeploymentStatus
+
+`func (o *Application) GetDeploymentStatus() string`
+
+GetDeploymentStatus returns the DeploymentStatus field if non-nil, zero value otherwise.
+
+### GetDeploymentStatusOk
+
+`func (o *Application) GetDeploymentStatusOk() (*string, bool)`
+
+GetDeploymentStatusOk returns a tuple with the DeploymentStatus field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetDeploymentStatus
+
+`func (o *Application) SetDeploymentStatus(v string)`
+
+SetDeploymentStatus sets DeploymentStatus field to given value.
+
+### HasDeploymentStatus
+
+`func (o *Application) HasDeploymentStatus() bool`
+
+HasDeploymentStatus returns a boolean if a field has been set.
+
+### SetDeploymentStatusNil
+
+`func (o *Application) SetDeploymentStatusNil(b bool)`
+
+ SetDeploymentStatusNil sets the value for DeploymentStatus to be an explicit nil
+
+### UnsetDeploymentStatus
+`func (o *Application) UnsetDeploymentStatus()`
+
+UnsetDeploymentStatus ensures that no value is present for DeploymentStatus, not even an explicit nil
+### GetCreationStatus
+
+`func (o *Application) GetCreationStatus() string`
+
+GetCreationStatus returns the CreationStatus field if non-nil, zero value otherwise.
+
+### GetCreationStatusOk
+
+`func (o *Application) GetCreationStatusOk() (*string, bool)`
+
+GetCreationStatusOk returns a tuple with the CreationStatus field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetCreationStatus
+
+`func (o *Application) SetCreationStatus(v string)`
+
+SetCreationStatus sets CreationStatus field to given value.
+
+### HasCreationStatus
+
+`func (o *Application) HasCreationStatus() bool`
+
+HasCreationStatus returns a boolean if a field has been set.
+
+### SetCreationStatusNil
+
+`func (o *Application) SetCreationStatusNil(b bool)`
+
+ SetCreationStatusNil sets the value for CreationStatus to be an explicit nil
+
+### UnsetCreationStatus
+`func (o *Application) UnsetCreationStatus()`
+
+UnsetCreationStatus ensures that no value is present for CreationStatus, not even an explicit nil
+### GetCurrentStep
+
+`func (o *Application) GetCurrentStep() string`
+
+GetCurrentStep returns the CurrentStep field if non-nil, zero value otherwise.
+
+### GetCurrentStepOk
+
+`func (o *Application) GetCurrentStepOk() (*string, bool)`
+
+GetCurrentStepOk returns a tuple with the CurrentStep field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetCurrentStep
+
+`func (o *Application) SetCurrentStep(v string)`
+
+SetCurrentStep sets CurrentStep field to given value.
+
+### HasCurrentStep
+
+`func (o *Application) HasCurrentStep() bool`
+
+HasCurrentStep returns a boolean if a field has been set.
+
+### SetCurrentStepNil
+
+`func (o *Application) SetCurrentStepNil(b bool)`
+
+ SetCurrentStepNil sets the value for CurrentStep to be an explicit nil
+
+### UnsetCurrentStep
+`func (o *Application) UnsetCurrentStep()`
+
+UnsetCurrentStep ensures that no value is present for CurrentStep, not even an explicit nil
+### GetCompletedSteps
+
+`func (o *Application) GetCompletedSteps() []string`
+
+GetCompletedSteps returns the CompletedSteps field if non-nil, zero value otherwise.
+
+### GetCompletedStepsOk
+
+`func (o *Application) GetCompletedStepsOk() (*[]string, bool)`
+
+GetCompletedStepsOk returns a tuple with the CompletedSteps field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetCompletedSteps
+
+`func (o *Application) SetCompletedSteps(v []string)`
+
+SetCompletedSteps sets CompletedSteps field to given value.
+
+### HasCompletedSteps
+
+`func (o *Application) HasCompletedSteps() bool`
+
+HasCompletedSteps returns a boolean if a field has been set.
+
+### SetCompletedStepsNil
+
+`func (o *Application) SetCompletedStepsNil(b bool)`
+
+ SetCompletedStepsNil sets the value for CompletedSteps to be an explicit nil
+
+### UnsetCompletedSteps
+`func (o *Application) UnsetCompletedSteps()`
+
+UnsetCompletedSteps ensures that no value is present for CompletedSteps, not even an explicit nil
+### GetErrorMessage
+
+`func (o *Application) GetErrorMessage() string`
+
+GetErrorMessage returns the ErrorMessage field if non-nil, zero value otherwise.
+
+### GetErrorMessageOk
+
+`func (o *Application) GetErrorMessageOk() (*string, bool)`
+
+GetErrorMessageOk returns a tuple with the ErrorMessage field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetErrorMessage
+
+`func (o *Application) SetErrorMessage(v string)`
+
+SetErrorMessage sets ErrorMessage field to given value.
+
+### HasErrorMessage
+
+`func (o *Application) HasErrorMessage() bool`
+
+HasErrorMessage returns a boolean if a field has been set.
+
+### SetErrorMessageNil
+
+`func (o *Application) SetErrorMessageNil(b bool)`
+
+ SetErrorMessageNil sets the value for ErrorMessage to be an explicit nil
+
+### UnsetErrorMessage
+`func (o *Application) UnsetErrorMessage()`
+
+UnsetErrorMessage ensures that no value is present for ErrorMessage, not even an explicit nil
 ### GetDeploymentInformation
 
 `func (o *Application) GetDeploymentInformation() []ApplicationDeploymentInformationInner`
@@ -366,6 +620,41 @@ HasImageReference returns a boolean if a field has been set.
 `func (o *Application) UnsetImageReference()`
 
 UnsetImageReference ensures that no value is present for ImageReference, not even an explicit nil
+### GetSpotConfiguration
+
+`func (o *Application) GetSpotConfiguration() SpotConfiguration`
+
+GetSpotConfiguration returns the SpotConfiguration field if non-nil, zero value otherwise.
+
+### GetSpotConfigurationOk
+
+`func (o *Application) GetSpotConfigurationOk() (*SpotConfiguration, bool)`
+
+GetSpotConfigurationOk returns a tuple with the SpotConfiguration field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetSpotConfiguration
+
+`func (o *Application) SetSpotConfiguration(v SpotConfiguration)`
+
+SetSpotConfiguration sets SpotConfiguration field to given value.
+
+### HasSpotConfiguration
+
+`func (o *Application) HasSpotConfiguration() bool`
+
+HasSpotConfiguration returns a boolean if a field has been set.
+
+### SetSpotConfigurationNil
+
+`func (o *Application) SetSpotConfigurationNil(b bool)`
+
+ SetSpotConfigurationNil sets the value for SpotConfiguration to be an explicit nil
+
+### UnsetSpotConfiguration
+`func (o *Application) UnsetSpotConfiguration()`
+
+UnsetSpotConfiguration ensures that no value is present for SpotConfiguration, not even an explicit nil
 ### GetContainerNames
 
 `func (o *Application) GetContainerNames() []string`
@@ -576,6 +865,41 @@ HasEnvironmentNames returns a boolean if a field has been set.
 `func (o *Application) UnsetEnvironmentNames()`
 
 UnsetEnvironmentNames ensures that no value is present for EnvironmentNames, not even an explicit nil
+### GetEnvironments
+
+`func (o *Application) GetEnvironments() []ApplicationEnvironmentsInner`
+
+GetEnvironments returns the Environments field if non-nil, zero value otherwise.
+
+### GetEnvironmentsOk
+
+`func (o *Application) GetEnvironmentsOk() (*[]ApplicationEnvironmentsInner, bool)`
+
+GetEnvironmentsOk returns a tuple with the Environments field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetEnvironments
+
+`func (o *Application) SetEnvironments(v []ApplicationEnvironmentsInner)`
+
+SetEnvironments sets Environments field to given value.
+
+### HasEnvironments
+
+`func (o *Application) HasEnvironments() bool`
+
+HasEnvironments returns a boolean if a field has been set.
+
+### SetEnvironmentsNil
+
+`func (o *Application) SetEnvironmentsNil(b bool)`
+
+ SetEnvironmentsNil sets the value for Environments to be an explicit nil
+
+### UnsetEnvironments
+`func (o *Application) UnsetEnvironments()`
+
+UnsetEnvironments ensures that no value is present for Environments, not even an explicit nil
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 
